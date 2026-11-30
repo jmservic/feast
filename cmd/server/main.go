@@ -138,6 +138,13 @@ func main() {
 	handler.Handle("PATCH /api/logs/{log_item_id}", cfg.middlewareAuthentication(cfg.handlerUpdateFoodItem))
 	handler.Handle("DELETE /api/logs/{log_item_id}", cfg.middlewareAuthentication(cfg.handlerDeleteFoodItem))
 
+	// Meal Plan
+	handler.Handle("GET /api/mealplans", cfg.middlewareAuthentication(cfg.handlerGetMealPlans))
+	handler.Handle("GET /api/mealplans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerGetMealPlan))
+	handler.Handle("POST /api/mealplans", cfg.middlewareAuthentication(cfg.handlerCreateMealPlan))
+	handler.Handle("PATCH /api/mealplans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerUpdateMealPlan))
+	handler.Handle("DELETE /api/mealplans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerDeleteMealPlan))
+
 	// Admin
 	handler.HandleFunc("POST /admin/reset", cfg.handlerReset)
 	/*handler.Handle("GET /authorized-endpoint", cfg.middlewareAuthentication(func(w http.ResponseWriter, res *http.Request, userId uuid.UUID) {

@@ -21,8 +21,117 @@ import (
 	"strings"
 	"sync "*/)
 
-func (cfg apiConfig) handlerGetMealPlan(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+func (cfg apiConfig) handlerGetMealPlans(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+	storedMealPlans, err := cfg.db.GetMealPlans(r.Context(), userId)
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlansErrStr, err)
+		return
+	}
 
+	mealPlans := make([]dto.MealPlan, 0, len(storedMealPlans))
+
+	for _, mealPlan := range storedMealPlans {
+		storedMealPlanItems, err := cfg.db.GetMealPlanItems(r.Context(), mealPlan.ID)
+		if err != nil {
+			respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanItemsErrStr, err)
+			return
+		}
+
+		mealPlanItems := make([]dto.MealPlanItem, 0, len(storedMealPlanItems))
+		for _, item := range storedMealPlanItems {
+			brand := ""
+			if item.Brand != nil {
+				brand = *item.Brand
+			}
+
+			mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
+				Id:             item.ID,
+				Name:           item.Name,
+				Day:            item.Day,
+				Category:       item.Category,
+				Fats:           item.Fats,
+				Carbohydrates:  item.Carbohydrates,
+				Protein:        item.Protein,
+				Calories:       item.Calories,
+				UnitType:       dto.Measurement(item.UnitType),
+				Brand:          brand,
+				IngredientId:   item.IngredientID,
+				Amount:         item.Amount,
+				ServingsName:   item.ServingsName,
+				ServingsAmount: item.ServingsAmount,
+				MealPlanId:     item.MealPlanID,
+			})
+		}
+
+		mealPlans = append(mealPlans, dto.MealPlan{
+			Id:          mealPlan.ID,
+			Name:        mealPlan.Name,
+			Description: mealPlan.Description,
+			UserId:      mealPlan.UserID,
+			Items:       mealPlanItems,
+		})
+	}
+
+	respondWithJSON(w, http.StatusOK, mealPlans)
+}
+
+func (cfg apiConfig) handlerGetMealPlan(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+	mealPlanId, err := uuid.Parse(r.PathValue("meal_plan_id"))
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, constants.InvalidUUIDErrStr, err)
+		return
+	}
+
+	storedMealPlan, err := cfg.db.GetMealPlanById(r.Context(), mealPlanId)
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanErrStr, err)
+		return
+	}
+
+	if storedMealPlan.UserID != userId {
+		respondWithError(w, http.StatusForbidden, constants.ForbiddenErrStr, nil)
+		return
+	}
+
+	storedMealPlanItems, err := cfg.db.GetMealPlanItems(r.Context(), storedMealPlan.ID)
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanItemsErrStr, err)
+		return
+	}
+
+	mealPlanItems := make([]dto.MealPlanItem, 0, len(storedMealPlanItems))
+	for _, item := range storedMealPlanItems {
+		brand := ""
+		if item.Brand != nil {
+			brand = *item.Brand
+		}
+
+		mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
+			Id:             item.ID,
+			Name:           item.Name,
+			Day:            item.Day,
+			Category:       item.Category,
+			Fats:           item.Fats,
+			Carbohydrates:  item.Carbohydrates,
+			Protein:        item.Protein,
+			Calories:       item.Calories,
+			UnitType:       dto.Measurement(item.UnitType),
+			Brand:          brand,
+			IngredientId:   item.IngredientID,
+			Amount:         item.Amount,
+			ServingsName:   item.ServingsName,
+			ServingsAmount: item.ServingsAmount,
+			MealPlanId:     item.MealPlanID,
+		})
+	}
+
+	respondWithJSON(w, http.StatusOK, dto.MealPlan{
+		Id:          storedMealPlan.ID,
+		Name:        storedMealPlan.Name,
+		Description: storedMealPlan.Description,
+		UserId:      storedMealPlan.UserID,
+		Items:       mealPlanItems,
+	})
 }
 
 func (cfg apiConfig) handlerCreateMealPlan(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
@@ -115,7 +224,7 @@ func (cfg apiConfig) handlerCreateMealPlan(w http.ResponseWriter, r *http.Reques
 			Fats:           ingredient.Fats,
 			Carbohydrates:  ingredient.Carbohydrates,
 			Protein:        ingredient.Protein,
-			UnitType:       bool(ingredient.UnitType),
+			UnitType:       ingredient.UnitType,
 			Brand:          ingredient.Brand,
 			IngredientId:   &item.Id,
 			Amount:         item.Amount,
@@ -134,12 +243,275 @@ func (cfg apiConfig) handlerCreateMealPlan(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	storedMealPlanItems, err := queries.GetMealPlanItems(r.Context(), storedMealPlan.ID)
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanItemsErrStr, err)
+		return
+	}
+
+	mealPlanItems = make([]dto.MealPlanItem, 0, len(storedMealPlanItems))
+	for _, item := range storedMealPlanItems {
+		brand := ""
+		if item.Brand != nil {
+			brand = *item.Brand
+		}
+		mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
+			Id:             item.ID,
+			Name:           item.Name,
+			Day:            item.Day,
+			Category:       item.Category,
+			Fats:           item.Fats,
+			Carbohydrates:  item.Carbohydrates,
+			Protein:        item.Protein,
+			Calories:       item.Calories,
+			UnitType:       dto.Measurement(item.UnitType),
+			Brand:          brand,
+			IngredientId:   item.IngredientID,
+			Amount:         item.Amount,
+			ServingsName:   item.ServingsName,
+			ServingsAmount: item.ServingsAmount,
+			MealPlanId:     item.MealPlanID,
+		})
+	}
+
+	tx.Commit(r.Context())
+
+	respondWithJSON(w, http.StatusCreated, dto.MealPlan{
+		Id:          storedMealPlan.ID,
+		Name:        storedMealPlan.Name,
+		Description: storedMealPlan.Description,
+		UserId:      storedMealPlan.UserID,
+		Items:       mealPlanItems,
+	})
 }
 
 func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+	mealPlanId, err := uuid.Parse(r.PathValue("meal_plan_id"))
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, constants.InvalidUUIDErrStr, err)
+		return
+	}
 
+	storedMealPlan, err := cfg.db.GetMealPlanById(r.Context(), mealPlanId)
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanErrStr, err)
+		return
+	}
+
+	if storedMealPlan.UserID != userId {
+		respondWithError(w, http.StatusForbidden, constants.ForbiddenErrStr, nil)
+		return
+	}
+
+	params := struct {
+		Name         *string            `json:"name"`
+		Description  *string            `json:"description"`
+		Items        []dto.MealPlanItem `json:"items"`
+		RemovedItems []uuid.UUID        `json:"removed_items"`
+	}{}
+
+	decoder := json.NewDecoder(r.Body)
+	if err := decoder.Decode(&params); err != nil {
+		respondWithError(w, http.StatusInternalServerError, constants.JsonDecodeErrStr, err)
+		return
+	}
+
+	updateMealPlanParams := database.UpdateMealPlanParams{ID: mealPlanId}
+
+	if params.Name != nil && *params.Name != "" {
+		updateMealPlanParams.Name = *params.Name
+	} else {
+		updateMealPlanParams.Name = storedMealPlan.Name
+	}
+
+	if params.Description != nil {
+		updateMealPlanParams.Description = *params.Description
+	} else {
+		updateMealPlanParams.Description = storedMealPlan.Description
+	}
+
+	storedMealPlanItems, err := cfg.db.GetMealPlanItems(r.Context(), storedMealPlan.ID)
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanItemsErrStr, err)
+		return
+	}
+
+	storedMealPlanItemsMap := make(map[uuid.UUID]database.MealPlanItem, len(storedMealPlanItems))
+	ingIdMap := map[uuid.UUID]dto.Ingredient{}
+	mealPlanItems := make([]dto.MealPlanItem, 0, len(params.Items))
+
+	for _, mealPlanItem := range storedMealPlanItems {
+		storedMealPlanItemsMap[mealPlanItem.ID] = mealPlanItem
+	}
+
+	for _, mealPlanItem := range params.Items {
+		if storedMealPlanItem, ok := storedMealPlanItemsMap[mealPlanItem.Id]; ok {
+			//Can only update the day, category, amount, and servngs information
+			brand := ""
+			if storedMealPlanItem.Brand != nil {
+				brand = *storedMealPlanItem.Brand
+			}
+			mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
+				Id:             storedMealPlanItem.ID,
+				Name:           storedMealPlanItem.Name,
+				Day:            mealPlanItem.Day,
+				Category:       mealPlanItem.Category,
+				Fats:           storedMealPlanItem.Fats,
+				Carbohydrates:  storedMealPlanItem.Carbohydrates,
+				Protein:        storedMealPlanItem.Protein,
+				Calories:       storedMealPlanItem.Calories,
+				UnitType:       dto.Measurement(storedMealPlanItem.UnitType),
+				Brand:          brand,
+				IngredientId:   storedMealPlanItem.IngredientID,
+				ServingsName:   mealPlanItem.ServingsName,
+				ServingsAmount: mealPlanItem.ServingsAmount,
+			})
+		} else {
+			if mealPlanItem.IngredientId == nil {
+				respondWithError(w, http.StatusBadRequest, constants.MealPlanCreationErrStr, nil)
+				return
+			}
+
+			var ingredient dto.Ingredient
+			ingredient, found := ingIdMap[*mealPlanItem.IngredientId]
+
+			if !found {
+				storedIngredient, err := cfg.db.GetIngredientById(r.Context(), *mealPlanItem.IngredientId)
+				if err != nil {
+					respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetIngredientErrStr, err)
+					return
+				}
+
+				brand := ""
+				if storedIngredient.Brand != nil {
+					brand = *storedIngredient.Brand
+				}
+
+				ingredient = dto.Ingredient{
+					Id:            storedIngredient.ID,
+					Name:          storedIngredient.Name,
+					Fats:          storedIngredient.Fats,
+					Carbohydrates: storedIngredient.Carbohydrates,
+					Protein:       storedIngredient.Protein,
+					Brand:         brand,
+					UserId:        storedIngredient.UserID,
+					Amount:        decimal.NewFromInt(1),
+					UnitType:      dto.Measurement(storedIngredient.UnitType),
+				}
+
+				ingIdMap[ingredient.Id] = ingredient
+			}
+
+			mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
+				Name:           ingredient.Name,
+				Day:            mealPlanItem.Day,
+				Category:       mealPlanItem.Category,
+				Fats:           ingredient.Fats,
+				Carbohydrates:  ingredient.Carbohydrates,
+				Protein:        ingredient.Protein,
+				Calories:       ingredient.Calories,
+				UnitType:       ingredient.UnitType,
+				Brand:          ingredient.Brand,
+				IngredientId:   &ingredient.Id,
+				ServingsName:   mealPlanItem.ServingsName,
+				ServingsAmount: mealPlanItem.ServingsAmount,
+			})
+		}
+	}
+
+	// create a repeatable read transaction
+	tx, err := cfg.pool.BeginTx(r.Context(), pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, constants.BeginTransactionErrStr, err)
+		return
+	}
+	defer tx.Rollback(r.Context())
+
+	queries := cfg.db.WithTx(tx)
+
+	updatedMealPlan, err := queries.UpdateMealPlan(r.Context(), updateMealPlanParams)
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.MealPlanUpdateErrStr, err)
+		return
+	}
+
+	err = queries.CreateUpdateMealPlanItems(r.Context(), database.CreateUpdateMealPlanItemsParams{
+		MealPlanID:    mealPlanId,
+		MealPlanItems: mealPlanItems,
+	})
+
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.MealPlanItemCreationErrStr, err)
+		return
+	}
+
+	err = queries.DeleteMealPlanItemsById(r.Context(), database.DeleteMealPlanItemsByIdParams{
+		Ids:    params.RemovedItems,
+		UserID: userId,
+	})
+
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.MealPlanItemDeleteErrStr, err)
+		return
+	}
+
+	updatedMealPlanItems, err := queries.GetMealPlanItems(r.Context(), storedMealPlan.ID)
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanItemsErrStr, err)
+		return
+	}
+
+	tx.Commit(r.Context())
+
+	rtnMealPlanItems := make([]dto.MealPlanItem, 0, len(updatedMealPlanItems))
+	for _, item := range updatedMealPlanItems {
+		brand := ""
+		if item.Brand != nil {
+			brand = *item.Brand
+		}
+		rtnMealPlanItems = append(rtnMealPlanItems, dto.MealPlanItem{
+			Id:             item.ID,
+			Name:           item.Name,
+			Day:            item.Day,
+			Category:       item.Category,
+			Fats:           item.Fats,
+			Carbohydrates:  item.Carbohydrates,
+			Protein:        item.Protein,
+			Calories:       item.Calories,
+			UnitType:       dto.Measurement(item.UnitType),
+			Brand:          brand,
+			IngredientId:   item.IngredientID,
+			Amount:         item.Amount,
+			ServingsName:   item.ServingsName,
+			ServingsAmount: item.ServingsAmount,
+			MealPlanId:     item.MealPlanID,
+		})
+	}
+
+	respondWithJSON(w, http.StatusOK, dto.MealPlan{
+		Id:          updatedMealPlan.ID,
+		Name:        updatedMealPlan.Name,
+		Description: updatedMealPlan.Description,
+		Items:       rtnMealPlanItems,
+	})
 }
 
 func (cfg apiConfig) handlerDeleteMealPlan(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+	mealPlanId, err := uuid.Parse(r.PathValue("meal_plan_id"))
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, constants.InvalidUUIDErrStr, err)
+		return
+	}
 
+	err = cfg.db.DeleteMealPlanById(r.Context(), database.DeleteMealPlanByIdParams{
+		ID:     mealPlanId,
+		UserID: userId,
+	})
+
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.DeleteMealPlanErrStr, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }

@@ -53,6 +53,60 @@ func (q *Queries) CreateUpdateMealPlanItems(ctx context.Context, arg CreateUpdat
 	return err
 }
 
+const deleteMealPlanById = `-- name: DeleteMealPlanById :exec
+DELETE FROM meal_plans
+WHERE id = $1 AND user_id = $2
+`
+
+type DeleteMealPlanByIdParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) DeleteMealPlanById(ctx context.Context, arg DeleteMealPlanByIdParams) error {
+	_, err := q.db.Exec(ctx, deleteMealPlanById, arg.ID, arg.UserID)
+	return err
+}
+
+const deleteMealPlanItemsById = `-- name: DeleteMealPlanItemsById :exec
+DELETE FROM meal_plan_items mpi
+USING meal_plans mp
+WHERE mp.id = meal_plan_items.meal_plan_id AND 
+id = ANY($1::uuid[]) AND mp.user_id = $2
+`
+
+type DeleteMealPlanItemsByIdParams struct {
+	Ids    []uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) DeleteMealPlanItemsById(ctx context.Context, arg DeleteMealPlanItemsByIdParams) error {
+	_, err := q.db.Exec(ctx, deleteMealPlanItemsById, arg.Ids, arg.UserID)
+	return err
+}
+
+const getMealPlanById = `-- name: GetMealPlanById :one
+SELECT
+	id,
+	name,
+	description,
+	user_id
+FROM meal_plans
+WHERE id = $1
+`
+
+func (q *Queries) GetMealPlanById(ctx context.Context, id uuid.UUID) (MealPlan, error) {
+	row := q.db.QueryRow(ctx, getMealPlanById, id)
+	var i MealPlan
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.UserID,
+	)
+	return i, err
+}
+
 const getMealPlanItems = `-- name: GetMealPlanItems :many
 SELECT
 	id,
@@ -72,6 +126,7 @@ SELECT
 	meal_plan_id
 FROM meal_plan_items
 WHERE meal_plan_id = $1
+ORDER BY day
 `
 
 func (q *Queries) GetMealPlanItems(ctx context.Context, mealPlanID uuid.UUID) ([]MealPlanItem, error) {
@@ -108,4 +163,66 @@ func (q *Queries) GetMealPlanItems(ctx context.Context, mealPlanID uuid.UUID) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const getMealPlans = `-- name: GetMealPlans :many
+SELECT
+	id,
+	name,
+	description,
+	user_id
+FROM meal_plans
+WHERE user_id = $1
+`
+
+func (q *Queries) GetMealPlans(ctx context.Context, userID uuid.UUID) ([]MealPlan, error) {
+	rows, err := q.db.Query(ctx, getMealPlans, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MealPlan
+	for rows.Next() {
+		var i MealPlan
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.UserID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateMealPlan = `-- name: UpdateMealPlan :one
+UPDATE meal_plans
+SET
+	name = $2,
+	description = $3
+WHERE id = $1
+RETURNING id, name, description, user_id
+`
+
+type UpdateMealPlanParams struct {
+	ID          uuid.UUID
+	Name        string
+	Description string
+}
+
+func (q *Queries) UpdateMealPlan(ctx context.Context, arg UpdateMealPlanParams) (MealPlan, error) {
+	row := q.db.QueryRow(ctx, updateMealPlan, arg.ID, arg.Name, arg.Description)
+	var i MealPlan
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.UserID,
+	)
+	return i, err
 }

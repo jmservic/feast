@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync "*/)
 
+/*
 func (cfg apiConfig) handlerGetMealPlanItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
 
 }
@@ -31,4 +32,4 @@ func (cfg apiConfig) handlerUpdateMealPlanItem(w http.ResponseWriter, r *http.Re
 
 func (cfg apiConfig) handlerDeleteMealPlanItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
 
-}
+}*/
