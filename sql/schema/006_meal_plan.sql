@@ -37,6 +37,7 @@ CREATE TYPE meal_plan_item AS (
 	unit_type boolean,
 	brand text,
 	ingredient_id uuid,
+	amount decimal,
 	servings_name text,
 	servings_amount decimal
 );
@@ -70,7 +71,7 @@ CREATE INDEX ON meal_planner ( date );
 CREATE OR REPLACE PROCEDURE create_update_meal_plan_items ( v_meal_plan_id uuid, v_items meal_plan_item[] ) AS $$
 BEGIN
 	MERGE INTO meal_plan_items mpi
-		USING unnest(v_items) vi ON ( vi.id AND v_meal_plan_id = mpi.meal_plan_id )
+		USING unnest(v_items) vi ON ( vi.id = mpi.id AND v_meal_plan_id = mpi.meal_plan_id )
 		WHEN MATCHED THEN
 			UPDATE 
 				SET name = vi.name,
@@ -86,7 +87,7 @@ BEGIN
 					servings_name = vi.servings_name,
 					servings_amount = vi.servings_amount
 		WHEN NOT MATCHED THEN
-			INSERT ( name, day, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, servings_name, servings_amount, meal_plan_id ) VALUES ( 
+			INSERT ( name, day, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, meal_plan_id ) VALUES ( 
 				vi.name,
 				vi.day,
 				vi.category,
@@ -97,6 +98,7 @@ BEGIN
 				vi.unit_type,
 				vi.brand,
 				vi.ingredient_id,
+				vi.amount,
 				vi.servings_name,
 				vi.servings_amount,
 				v_meal_plan_id
@@ -106,7 +108,8 @@ $$ LANGUAGE plpgsql;
 -- +goose StatementEnd
 
 -- +goose Down
+DROP TABLE IF EXISTS meal_planner;
 DROP TABLE IF EXISTS meal_plan_items;
-DROP TABLE IF EXISTS meal_plan;
-DROP TYPE IF EXISTS meal_plan_item;
+DROP TABLE IF EXISTS meal_plans;
 DROP PROCEDURE IF EXISTS create_update_meal_plan_items;
+DROP TYPE IF EXISTS meal_plan_item;

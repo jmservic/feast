@@ -139,11 +139,11 @@ func main() {
 	handler.Handle("DELETE /api/logs/{log_item_id}", cfg.middlewareAuthentication(cfg.handlerDeleteFoodItem))
 
 	// Meal Plan
-	handler.Handle("GET /api/mealplans", cfg.middlewareAuthentication(cfg.handlerGetMealPlans))
-	handler.Handle("GET /api/mealplans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerGetMealPlan))
-	handler.Handle("POST /api/mealplans", cfg.middlewareAuthentication(cfg.handlerCreateMealPlan))
-	handler.Handle("PATCH /api/mealplans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerUpdateMealPlan))
-	handler.Handle("DELETE /api/mealplans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerDeleteMealPlan))
+	handler.Handle("GET /api/meal_plans", cfg.middlewareAuthentication(cfg.handlerGetMealPlans))
+	handler.Handle("GET /api/meal_plans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerGetMealPlan))
+	handler.Handle("POST /api/meal_plans", cfg.middlewareAuthentication(cfg.handlerCreateMealPlan))
+	handler.Handle("PATCH /api/meal_plans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerUpdateMealPlan))
+	handler.Handle("DELETE /api/meal_plans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerDeleteMealPlan))
 
 	// Admin
 	handler.HandleFunc("POST /admin/reset", cfg.handlerReset)

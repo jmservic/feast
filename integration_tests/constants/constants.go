@@ -9,6 +9,7 @@ const (
 	UsersPath                   = "/api/users"
 	LeaveHouseholdPath          = HouseholdMembersPath + "/leave"
 	LoginPath                   = "/api/login"
+	MealPlanPath                = "/api/meal_plans"
 	RefreshPath                 = "/api/refresh"
 	HouseholdMembersPath        = "/api/members"
 	HouseholdIdMembersPath      = HouseholdsPath + "/%v/members"

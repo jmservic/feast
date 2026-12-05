@@ -16,7 +16,7 @@ type MealPlanItem struct {
 	Calories       decimal.Decimal `json:"calories"`
 	UnitType       Measurement     `json:"unit_type"`
 	Brand          string          `json:"brand"`
-	IngredientId   *uuid.UUID      `json:"ingredient_id"`
+	IngredientId   uuid.UUID       `json:"ingredient_id"`
 	Amount         decimal.Decimal `json:"amount"`
 	ServingsName   string          `json:"servings_name"`
 	ServingsAmount decimal.Decimal `json:"servings_amount"`

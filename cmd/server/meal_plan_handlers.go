@@ -2,7 +2,7 @@ package main
 
 import (
 	"encoding/json"
-	//	"fmt"
+	//"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
@@ -43,6 +43,10 @@ func (cfg apiConfig) handlerGetMealPlans(w http.ResponseWriter, r *http.Request,
 			if item.Brand != nil {
 				brand = *item.Brand
 			}
+			ingredientId := uuid.Nil
+			if item.IngredientID != nil {
+				ingredientId = *item.IngredientID
+			}
 
 			mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
 				Id:             item.ID,
@@ -55,7 +59,7 @@ func (cfg apiConfig) handlerGetMealPlans(w http.ResponseWriter, r *http.Request,
 				Calories:       item.Calories,
 				UnitType:       dto.Measurement(item.UnitType),
 				Brand:          brand,
-				IngredientId:   item.IngredientID,
+				IngredientId:   ingredientId,
 				Amount:         item.Amount,
 				ServingsName:   item.ServingsName,
 				ServingsAmount: item.ServingsAmount,
@@ -106,6 +110,11 @@ func (cfg apiConfig) handlerGetMealPlan(w http.ResponseWriter, r *http.Request, 
 			brand = *item.Brand
 		}
 
+		ingredientId := uuid.Nil
+		if item.IngredientID != nil {
+			ingredientId = *item.IngredientID
+		}
+
 		mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
 			Id:             item.ID,
 			Name:           item.Name,
@@ -117,7 +126,7 @@ func (cfg apiConfig) handlerGetMealPlan(w http.ResponseWriter, r *http.Request, 
 			Calories:       item.Calories,
 			UnitType:       dto.Measurement(item.UnitType),
 			Brand:          brand,
-			IngredientId:   item.IngredientID,
+			IngredientId:   ingredientId,
 			Amount:         item.Amount,
 			ServingsName:   item.ServingsName,
 			ServingsAmount: item.ServingsAmount,
@@ -139,7 +148,7 @@ func (cfg apiConfig) handlerCreateMealPlan(w http.ResponseWriter, r *http.Reques
 		Name        string `json:"name"`
 		Description string `json:"description"`
 		Items       []struct {
-			Id             uuid.UUID       `json:"id"`
+			IngredientId   uuid.UUID       `json:"ingredient_id"`
 			Day            int             `json:"day"`
 			Category       int             `json:"category"`
 			Amount         decimal.Decimal `json:"amount"`
@@ -183,7 +192,7 @@ func (cfg apiConfig) handlerCreateMealPlan(w http.ResponseWriter, r *http.Reques
 	ingIdMap := map[uuid.UUID]dto.Ingredient{}
 
 	for _, item := range params.Items {
-		ingIdMap[item.Id] = dto.Ingredient{}
+		ingIdMap[item.IngredientId] = dto.Ingredient{}
 	}
 
 	ingIds := make([]uuid.UUID, 0, len(ingIdMap))
@@ -216,21 +225,23 @@ func (cfg apiConfig) handlerCreateMealPlan(w http.ResponseWriter, r *http.Reques
 
 	mealPlanItems := make([]dto.MealPlanItem, 0, len(params.Items))
 	for _, item := range params.Items {
-		ingredient := ingIdMap[item.Id]
-		mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
+		ingredient := ingIdMap[item.IngredientId]
+		mealPlanItem := dto.MealPlanItem{
 			Name:           ingredient.Name,
 			Day:            item.Day,
 			Category:       item.Category,
 			Fats:           ingredient.Fats,
 			Carbohydrates:  ingredient.Carbohydrates,
 			Protein:        ingredient.Protein,
+			Calories:       ingredient.Calories,
 			UnitType:       ingredient.UnitType,
 			Brand:          ingredient.Brand,
-			IngredientId:   &item.Id,
+			IngredientId:   item.IngredientId,
 			Amount:         item.Amount,
 			ServingsName:   item.ServingsName,
 			ServingsAmount: item.ServingsAmount,
-		})
+		}
+		mealPlanItems = append(mealPlanItems, mealPlanItem)
 	}
 
 	err = queries.CreateUpdateMealPlanItems(r.Context(), database.CreateUpdateMealPlanItemsParams{
@@ -255,6 +266,10 @@ func (cfg apiConfig) handlerCreateMealPlan(w http.ResponseWriter, r *http.Reques
 		if item.Brand != nil {
 			brand = *item.Brand
 		}
+		ingredientId := uuid.Nil
+		if item.IngredientID != nil {
+			ingredientId = *item.IngredientID
+		}
 		mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
 			Id:             item.ID,
 			Name:           item.Name,
@@ -266,7 +281,7 @@ func (cfg apiConfig) handlerCreateMealPlan(w http.ResponseWriter, r *http.Reques
 			Calories:       item.Calories,
 			UnitType:       dto.Measurement(item.UnitType),
 			Brand:          brand,
-			IngredientId:   item.IngredientID,
+			IngredientId:   ingredientId,
 			Amount:         item.Amount,
 			ServingsName:   item.ServingsName,
 			ServingsAmount: item.ServingsAmount,
@@ -351,6 +366,10 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 			if storedMealPlanItem.Brand != nil {
 				brand = *storedMealPlanItem.Brand
 			}
+			ingredientId := uuid.Nil
+			if storedMealPlanItem.IngredientID != nil {
+				ingredientId = *storedMealPlanItem.IngredientID
+			}
 			mealPlanItems = append(mealPlanItems, dto.MealPlanItem{
 				Id:             storedMealPlanItem.ID,
 				Name:           storedMealPlanItem.Name,
@@ -362,21 +381,16 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 				Calories:       storedMealPlanItem.Calories,
 				UnitType:       dto.Measurement(storedMealPlanItem.UnitType),
 				Brand:          brand,
-				IngredientId:   storedMealPlanItem.IngredientID,
+				IngredientId:   ingredientId,
 				ServingsName:   mealPlanItem.ServingsName,
 				ServingsAmount: mealPlanItem.ServingsAmount,
 			})
 		} else {
-			if mealPlanItem.IngredientId == nil {
-				respondWithError(w, http.StatusBadRequest, constants.MealPlanCreationErrStr, nil)
-				return
-			}
-
 			var ingredient dto.Ingredient
-			ingredient, found := ingIdMap[*mealPlanItem.IngredientId]
+			ingredient, found := ingIdMap[mealPlanItem.IngredientId]
 
 			if !found {
-				storedIngredient, err := cfg.db.GetIngredientById(r.Context(), *mealPlanItem.IngredientId)
+				storedIngredient, err := cfg.db.GetIngredientById(r.Context(), mealPlanItem.IngredientId)
 				if err != nil {
 					respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetIngredientErrStr, err)
 					return
@@ -412,7 +426,7 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 				Calories:       ingredient.Calories,
 				UnitType:       ingredient.UnitType,
 				Brand:          ingredient.Brand,
-				IngredientId:   &ingredient.Id,
+				IngredientId:   ingredient.Id,
 				ServingsName:   mealPlanItem.ServingsName,
 				ServingsAmount: mealPlanItem.ServingsAmount,
 			})
@@ -469,6 +483,10 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 		if item.Brand != nil {
 			brand = *item.Brand
 		}
+		ingredientId := uuid.Nil
+		if item.IngredientID != nil {
+			ingredientId = *item.IngredientID
+		}
 		rtnMealPlanItems = append(rtnMealPlanItems, dto.MealPlanItem{
 			Id:             item.ID,
 			Name:           item.Name,
@@ -480,7 +498,7 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 			Calories:       item.Calories,
 			UnitType:       dto.Measurement(item.UnitType),
 			Brand:          brand,
-			IngredientId:   item.IngredientID,
+			IngredientId:   ingredientId,
 			Amount:         item.Amount,
 			ServingsName:   item.ServingsName,
 			ServingsAmount: item.ServingsAmount,

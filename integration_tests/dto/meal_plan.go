@@ -11,3 +11,12 @@ type MealPlan struct {
 	UserId      uuid.UUID      `json:"user_id"`
 	Items       []MealPlanItem `json:"items"`
 }
+
+type MealPlanKeys string
+
+const (
+	MealPlanId          MealPlanKeys = "id"
+	MealPlanName        MealPlanKeys = "name"
+	MealPlanDescription MealPlanKeys = "description"
+	MealPlanItems       MealPlanKeys = "items"
+)
