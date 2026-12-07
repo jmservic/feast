@@ -225,6 +225,22 @@ func (cfg apiConfig) handlerCreateMealPlan(w http.ResponseWriter, r *http.Reques
 
 	mealPlanItems := make([]dto.MealPlanItem, 0, len(params.Items))
 	for _, item := range params.Items {
+		if item.Day <= 0 {
+			respondWithError(w, http.StatusBadRequest, constants.InvalidDayErrStr, nil)
+			return
+		}
+		if !item.Amount.IsPositive() {
+			respondWithError(w, http.StatusBadRequest, constants.InvalidAmountErrStr, nil)
+			return
+		}
+		if item.ServingsName == "" {
+			respondWithError(w, http.StatusBadRequest, constants.InvalidServingsNameErrStr, nil)
+			return
+		}
+		if item.ServingsAmount.IsNegative() {
+			respondWithError(w, http.StatusBadRequest, constants.InvalidServingsErrStr, nil)
+			return
+		}
 		ingredient := ingIdMap[item.IngredientId]
 		mealPlanItem := dto.MealPlanItem{
 			Name:           ingredient.Name,
@@ -360,8 +376,26 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 	}
 
 	for _, mealPlanItem := range params.Items {
+		if mealPlanItem.Day <= 0 {
+			respondWithError(w, http.StatusBadRequest, constants.InvalidDayErrStr, nil)
+			return
+		}
+		if !mealPlanItem.Amount.IsPositive() {
+			respondWithError(w, http.StatusBadRequest, constants.InvalidAmountErrStr, nil)
+			return
+		}
+		if mealPlanItem.ServingsName == "" {
+			respondWithError(w, http.StatusBadRequest, constants.InvalidServingsNameErrStr, nil)
+			return
+		}
+		if mealPlanItem.ServingsAmount.IsNegative() {
+			respondWithError(w, http.StatusBadRequest, constants.InvalidServingsErrStr, nil)
+			return
+		}
+
 		if storedMealPlanItem, ok := storedMealPlanItemsMap[mealPlanItem.Id]; ok {
 			//Can only update the day, category, amount, and servngs information
+
 			brand := ""
 			if storedMealPlanItem.Brand != nil {
 				brand = *storedMealPlanItem.Brand

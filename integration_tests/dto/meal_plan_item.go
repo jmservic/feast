@@ -52,3 +52,7 @@ func (mPI MealPlanItem) Normalize() MealPlanItem {
 	mPI.ServingsAmount = mPI.ServingsAmount.Normalize()
 	return mPI
 }
+
+func (mPI MealPlanItem) UpdateClone(map[string]any) MealPlanItem {
+	return mPI
+}
