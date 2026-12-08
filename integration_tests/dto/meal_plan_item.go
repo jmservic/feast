@@ -2,6 +2,7 @@ package dto
 
 import (
 	"github.com/google/uuid"
+	"github.com/jmservic/feast/integration_tests/helpers"
 	"github.com/shopspring/decimal"
 )
 
@@ -53,6 +54,41 @@ func (mPI MealPlanItem) Normalize() MealPlanItem {
 	return mPI
 }
 
-func (mPI MealPlanItem) UpdateClone(map[string]any) MealPlanItem {
+func (mPI MealPlanItem) UpdateClone(updates map[string]any) MealPlanItem {
+	for key, value := range updates {
+		mealPlanItemKey := MealPlanItemKeys(key)
+		switch mealPlanItemKey {
+		case MealPlanItemDay:
+			newDay := value.(int)
+			if newDay < 1 {
+				continue
+			}
+			mPI.Day = newDay
+		case MealPlanItemCategory:
+			newCategory, ok := value.(Category)
+			if !ok {
+				continue
+			}
+			mPI.Category = newCategory
+		case MealPlanItemAmount:
+			newAmount, err := helpers.CreateDecimal(value)
+			if err != nil || !newAmount.IsPositive() {
+				continue
+			}
+			mPI.Amount = newAmount
+		case MealPlanItemServingsName:
+			newServingsName := value.(string)
+			if newServingsName == "" {
+				continue
+			}
+			mPI.ServingsName = newServingsName
+		case MealPlanItemServingsAmount:
+			newAmount, err := helpers.CreateDecimal(value)
+			if err != nil || newAmount.IsNegative() {
+				continue
+			}
+			mPI.ServingsAmount = newAmount
+		}
+	}
 	return mPI
 }

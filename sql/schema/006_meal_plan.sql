@@ -84,6 +84,7 @@ BEGIN
 					unit_type = vi.unit_type,
 					brand = vi.brand,
 					ingredient_id = vi.ingredient_id,
+					amount = vi.amount,
 					servings_name = vi.servings_name,
 					servings_amount = vi.servings_amount
 		WHEN NOT MATCHED THEN

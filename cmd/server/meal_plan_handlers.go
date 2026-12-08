@@ -416,6 +416,7 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 				UnitType:       dto.Measurement(storedMealPlanItem.UnitType),
 				Brand:          brand,
 				IngredientId:   ingredientId,
+				Amount:         mealPlanItem.Amount,
 				ServingsName:   mealPlanItem.ServingsName,
 				ServingsAmount: mealPlanItem.ServingsAmount,
 			})
@@ -441,6 +442,7 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 					Fats:          storedIngredient.Fats,
 					Carbohydrates: storedIngredient.Carbohydrates,
 					Protein:       storedIngredient.Protein,
+					Calories:      storedIngredient.Calories,
 					Brand:         brand,
 					UserId:        storedIngredient.UserID,
 					Amount:        decimal.NewFromInt(1),
@@ -461,6 +463,7 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 				UnitType:       ingredient.UnitType,
 				Brand:          ingredient.Brand,
 				IngredientId:   ingredient.Id,
+				Amount:         mealPlanItem.Amount,
 				ServingsName:   mealPlanItem.ServingsName,
 				ServingsAmount: mealPlanItem.ServingsAmount,
 			})
@@ -544,6 +547,7 @@ func (cfg apiConfig) handlerUpdateMealPlan(w http.ResponseWriter, r *http.Reques
 		Id:          updatedMealPlan.ID,
 		Name:        updatedMealPlan.Name,
 		Description: updatedMealPlan.Description,
+		UserId:      updatedMealPlan.UserID,
 		Items:       rtnMealPlanItems,
 	})
 }

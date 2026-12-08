@@ -748,7 +748,7 @@ func TestUpdateMealPlan(t *testing.T) {
 	}
 	res.Body.Close()
 
-	res = client.LoginUser(user.email, user.password)
+	res = client.LoginUser(otherUser.email, otherUser.password)
 	otherUserLoginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
 
 	res = client.CreateIngredient(userLoginResponse.Token, map[dto.IngredientKeys]any{
@@ -768,7 +768,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		}})
 	userIngredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
 
-	//Create random meal plans for each user
+	//Create user meal plan
 	res = client.CreateMealPlan(userLoginResponse.Token, map[dto.MealPlanKeys]any{
 		dto.MealPlanName:        "Member's first meal plan",
 		dto.MealPlanDescription: "This is a random description",
@@ -794,14 +794,15 @@ func TestUpdateMealPlan(t *testing.T) {
 	userMealPlan := helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusCreated)
 
 	testCases := []struct {
-		testName, token string
-		mealPlanId      uuid.UUID
-		payload         map[string]any
-		statusCode      int
+		testName, token, ownerToken string
+		mealPlanId                  uuid.UUID
+		payload                     map[string]any
+		statusCode                  int
 	}{
 		{
 			testName:   "Successfully update the name and description of a meal plan",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanName):        "New name!! 2000 calories Meal Plan",
@@ -812,6 +813,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Successfully update meal plan items",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanItems): []dto.MealPlanItem{
@@ -819,6 +821,7 @@ func TestUpdateMealPlan(t *testing.T) {
 						Id:             userMealPlan.Items[0].Id,
 						Day:            userMealPlan.Items[0].Day + 1,
 						Category:       dto.Snacks,
+						Amount:         userMealPlan.Items[0].Amount.Add(decimal.NewFromInt(21)),
 						ServingsName:   "Random Servings Type",
 						ServingsAmount: decimal.NewFromInt(1331),
 					},
@@ -829,6 +832,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Attempting to update certain fields on the items, results in no changes",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanItems): []dto.MealPlanItem{
@@ -844,6 +848,7 @@ func TestUpdateMealPlan(t *testing.T) {
 						Protein:        userMealPlan.Items[0].Protein.Add(decimal.NewFromInt(100)),
 						Calories:       userMealPlan.Items[0].Calories.Add(decimal.NewFromInt(300)),
 						UnitType:       !userMealPlan.Items[0].UnitType,
+						Amount:         userMealPlan.Items[0].Amount,
 						Brand:          "New brand",
 						IngredientId:   uuid.New(),
 						MealPlanId:     uuid.New(),
@@ -855,20 +860,24 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Successfully add meal plan items",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanItems): []dto.MealPlanItem{
 					{
-						Name:          userIngredient.Name,
-						Day:           7,
-						Category:      dto.Breakfast,
-						Fats:          userIngredient.Fats,
-						Carbohydrates: userIngredient.Carbohydrates,
-						Protein:       userIngredient.Protein,
-						Calories:      userIngredient.Calories,
-						UnitType:      userIngredient.UnitType,
-						Brand:         userIngredient.Brand,
-						IngredientId:  userIngredient.Id,
+						Name:           userIngredient.Name,
+						Day:            7,
+						Category:       dto.Breakfast,
+						Fats:           userIngredient.Fats,
+						Carbohydrates:  userIngredient.Carbohydrates,
+						Protein:        userIngredient.Protein,
+						Calories:       userIngredient.Calories,
+						UnitType:       userIngredient.UnitType,
+						Brand:          userIngredient.Brand,
+						IngredientId:   userIngredient.Id,
+						Amount:         decimal.NewFromInt(1923),
+						ServingsName:   userIngredient.Servings[0].Name,
+						ServingsAmount: userIngredient.Servings[0].Amount,
 					},
 				},
 			},
@@ -877,6 +886,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Successfully delete meal plan items",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanRemovedItems): []uuid.UUID{userMealPlan.Items[0].Id},
@@ -886,6 +896,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Fail to update another user's meal plan",
 			token:      otherUserLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanName): "High-jacking your meal plan!",
@@ -904,6 +915,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Updating meal plan with empty name results in no changes",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanName): "",
@@ -913,6 +925,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Fail to update a meal plan with a bad item day",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanItems): []dto.MealPlanItem{
@@ -927,6 +940,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Fail to update a meal plan with a bad item category",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanItems): []dto.MealPlanItem{
@@ -941,6 +955,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Fail to update a meal plan with a bad item amount",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanItems): []dto.MealPlanItem{
@@ -955,6 +970,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Fail to update a meal plan with a bad item servings name",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanItems): []dto.MealPlanItem{
@@ -969,6 +985,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Fail to update a meal plan with a bad item servings amount",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanItems): []dto.MealPlanItem{
@@ -983,6 +1000,7 @@ func TestUpdateMealPlan(t *testing.T) {
 		{
 			testName:   "Fail to create a new meal plan item with a nonexistent ingredient id",
 			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
 			mealPlanId: userMealPlan.Id,
 			payload: map[string]any{
 				string(dto.MealPlanItems): []dto.MealPlanItem{
@@ -999,7 +1017,14 @@ func TestUpdateMealPlan(t *testing.T) {
 			statusCode: http.StatusBadRequest,
 		},
 		{
-			testName: "Removing a nonexistent meal plan item resultsi n no changes",
+			testName:   "Removing a nonexistent meal plan item results in no changes",
+			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
+			mealPlanId: userMealPlan.Id,
+			payload: map[string]any{
+				string(dto.MealPlanRemovedItems): []uuid.UUID{uuid.New()},
+			},
+			statusCode: http.StatusOK,
 		},
 	}
 
@@ -1008,7 +1033,7 @@ func TestUpdateMealPlan(t *testing.T) {
 			//Get current meal plan
 			var currMealPlan dto.MealPlan
 			if testCase.statusCode != http.StatusNotFound {
-				res := client.GetMealPlan(testCase.token, testCase.mealPlanId)
+				res := client.GetMealPlan(testCase.ownerToken, testCase.mealPlanId)
 				currMealPlan = helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusOK)
 			}
 
@@ -1027,12 +1052,12 @@ func TestUpdateMealPlan(t *testing.T) {
 			)
 
 			if testCase.statusCode == http.StatusOK {
-				expectedMealPlan = currMealPlan.UpdateClone(testCase.payload)
+				expectedMealPlan = currMealPlan.UpdateClone(testCase.payload).Normalize()
 				sut = helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusOK).Normalize()
 			} else {
 				expectedMealPlan = currMealPlan.Normalize()
 				res.Body.Close()
-				res = client.GetIngredient(testCase.token, testCase.mealPlanId)
+				res = client.GetMealPlan(testCase.ownerToken, testCase.mealPlanId)
 				sut = helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusOK).Normalize()
 
 			}

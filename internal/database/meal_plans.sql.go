@@ -69,10 +69,10 @@ func (q *Queries) DeleteMealPlanById(ctx context.Context, arg DeleteMealPlanById
 }
 
 const deleteMealPlanItemsById = `-- name: DeleteMealPlanItemsById :exec
-DELETE FROM meal_plan_items mpi
-USING meal_plans mp
-WHERE mp.id = meal_plan_items.meal_plan_id AND 
-id = ANY($1::uuid[]) AND mp.user_id = $2
+DELETE FROM meal_plan_items AS mpi
+USING meal_plans AS mp
+WHERE mp.id = mpi.meal_plan_id AND 
+mpi.id = ANY($1::uuid[]) AND mp.user_id = $2
 `
 
 type DeleteMealPlanItemsByIdParams struct {

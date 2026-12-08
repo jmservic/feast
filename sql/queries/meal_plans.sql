@@ -61,8 +61,8 @@ WHERE meal_plan_id = $1
 ORDER BY day;
 
 -- name: DeleteMealPlanItemsById :exec
-DELETE FROM meal_plan_items mpi
-USING meal_plans mp
-WHERE mp.id = meal_plan_items.meal_plan_id AND 
-id = ANY(@ids::uuid[]) AND mp.user_id = @user_id;
+DELETE FROM meal_plan_items AS mpi
+USING meal_plans AS mp
+WHERE mp.id = mpi.meal_plan_id AND 
+mpi.id = ANY(@ids::uuid[]) AND mp.user_id = @user_id;
 

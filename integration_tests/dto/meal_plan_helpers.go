@@ -57,7 +57,7 @@ func (c Client) GetMealPlans(token string) *http.Response {
 
 func (c Client) UpdateMealPlan(token string, id uuid.UUID, updates map[string]any) *http.Response {
 	body := helpers.CreateJSONReader(updates, c.t)
-	req, err := http.NewRequest(http.MethodPut, fmt.Sprintf(c.feastUrl+constants.MealPlansIdPath, id), body)
+	req, err := http.NewRequest(http.MethodPatch, fmt.Sprintf(c.feastUrl+constants.MealPlansIdPath, id), body)
 	if err != nil {
 		c.t.Fatalf("Error occurred when creating the get request: %v", err)
 	}
