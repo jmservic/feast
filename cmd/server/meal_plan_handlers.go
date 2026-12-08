@@ -559,6 +559,17 @@ func (cfg apiConfig) handlerDeleteMealPlan(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	storedMealPlan, err := cfg.db.GetMealPlanById(r.Context(), mealPlanId)
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanErrStr, err)
+		return
+	}
+
+	if storedMealPlan.UserID != userId {
+		respondWithError(w, http.StatusForbidden, constants.ForbiddenErrStr, nil)
+		return
+	}
+
 	err = cfg.db.DeleteMealPlanById(r.Context(), database.DeleteMealPlanByIdParams{
 		ID:     mealPlanId,
 		UserID: userId,

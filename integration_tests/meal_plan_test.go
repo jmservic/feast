@@ -1044,6 +1044,7 @@ func TestUpdateMealPlan(t *testing.T) {
 			}
 
 			if testCase.statusCode == http.StatusNotFound {
+				res.Body.Close()
 				return
 			}
 
@@ -1069,5 +1070,147 @@ func TestUpdateMealPlan(t *testing.T) {
 }
 
 func TestDeleteMealPlan(t *testing.T) {
+	helpers.LoadDotEnv()
 
+	user := UserInfo{
+		name:     "jonathan",
+		email:    "Jon@example.com",
+		password: "very-secret",
+	}
+
+	otherUser := UserInfo{
+		name:     "cassidy",
+		email:    "casstadon@example.com",
+		password: "passw0rd",
+	}
+	feastUrl := helpers.GetFeastURL()
+	t.Cleanup(func() { helpers.ResetDatabase(feastUrl) })
+	client := dto.NewClient(t, feastUrl)
+
+	res := client.CreateUser(user.name, user.email, user.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(user.email, user.password)
+	userLoginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+
+	res = client.CreateUser(otherUser.name, otherUser.email, otherUser.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(otherUser.email, otherUser.password)
+	otherUserLoginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+
+	res = client.CreateIngredient(userLoginResponse.Token, map[dto.IngredientKeys]any{
+		dto.IngredientName:     "Simple Italian Chicken",
+		dto.IngredientProtein:  45.1,
+		dto.IngredientFats:     13,
+		dto.IngredientCarbs:    8.9,
+		dto.IngredientCalories: 345,
+		dto.IngredientBrand:    "Service Fam",
+		dto.IngredientAmount:   1,
+		dto.IngredientUnitType: dto.Weight,
+		dto.IngredientServings: []dto.ServingInfo{
+			{
+				Name:   "Servings",
+				Amount: decimal.NewFromInt(128),
+			},
+		}})
+	userIngredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
+
+	//Create user meal plans
+	res = client.CreateMealPlan(userLoginResponse.Token, map[dto.MealPlanKeys]any{
+		dto.MealPlanName:        "Member's first meal plan",
+		dto.MealPlanDescription: "This is a random description",
+		dto.MealPlanItems: []map[dto.MealPlanItemKeys]any{
+			{
+				dto.MealPlanItemIngredientId:   userIngredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Dinner,
+				dto.MealPlanItemAmount:         2,
+				dto.MealPlanItemServingsName:   userIngredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: userIngredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   userIngredient.Id,
+				dto.MealPlanItemDay:            3,
+				dto.MealPlanItemCategory:       dto.Dinner,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   userIngredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: userIngredient.Servings[0].Amount,
+			},
+		},
+	})
+	userMealPlan := helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlan(userLoginResponse.Token, map[dto.MealPlanKeys]any{
+		dto.MealPlanName: "Might delete later",
+	})
+	secondUserMealPlan := helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusCreated)
+
+	testCases := []struct {
+		testName, token, ownerToken string
+		mealPlanId                  uuid.UUID
+		statusCode                  int
+	}{
+		{
+			testName:   "Successfully delete a meal plan",
+			token:      userLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
+			mealPlanId: secondUserMealPlan.Id,
+			statusCode: http.StatusNoContent,
+		},
+		{
+			testName:   "Fail to delete another user's meal plan",
+			token:      otherUserLoginResponse.Token,
+			ownerToken: userLoginResponse.Token,
+			mealPlanId: userMealPlan.Id,
+			statusCode: http.StatusForbidden,
+		},
+		{
+			testName:   "Fail to delete a nonexistent meal plan",
+			token:      userLoginResponse.Token,
+			mealPlanId: uuid.New(),
+			statusCode: http.StatusNotFound,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.testName, func(t *testing.T) {
+			//Get current meal plan
+			var currMealPlan dto.MealPlan
+			if testCase.statusCode != http.StatusNotFound {
+				res := client.GetMealPlan(testCase.ownerToken, testCase.mealPlanId)
+				currMealPlan = helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusOK)
+			}
+
+			//Delete the meal plan
+			res := client.DeleteMealPlan(testCase.token, testCase.mealPlanId)
+			if res.StatusCode != testCase.statusCode {
+				t.Fatalf("Expected delete meal plan to return %v, received %v", testCase.statusCode, res.StatusCode)
+			}
+			res.Body.Close()
+
+			if testCase.statusCode == http.StatusNotFound {
+				return
+			}
+
+			res = client.GetMealPlan(testCase.ownerToken, testCase.mealPlanId)
+
+			if testCase.statusCode == http.StatusNoContent {
+				res.Body.Close()
+				if res.StatusCode != http.StatusNotFound {
+					t.Fatalf("Expected getting the deleted meal plan to return 404, received %d", res.StatusCode)
+				}
+			} else {
+				res = client.GetMealPlan(testCase.ownerToken, testCase.mealPlanId)
+				sut := helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusOK).Normalize()
+				assert.Equal(t, currMealPlan.Normalize(), sut)
+			}
+		})
+	}
 }

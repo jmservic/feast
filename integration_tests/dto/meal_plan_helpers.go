@@ -70,3 +70,19 @@ func (c Client) UpdateMealPlan(token string, id uuid.UUID, updates map[string]an
 
 	return res
 }
+
+func (c Client) DeleteMealPlan(token string, id uuid.UUID) *http.Response {
+	req, err := http.NewRequest(http.MethodDelete, fmt.Sprintf(c.feastUrl+constants.MealPlansIdPath, id), nil)
+	if err != nil {
+		c.t.Fatalf("Error occurred when creating the get request: %v", err)
+	}
+
+	req.Header.Add("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		c.t.Fatalf("Unexpected error: %v", err)
+	}
+
+	return res
+
+}
