@@ -112,23 +112,23 @@ type MealPlanItem struct {
 }
 
 type MealPlanner struct {
-	ID               uuid.UUID
-	Name             string
-	Date             pgtype.Date
-	Category         int
-	Fats             decimal.Decimal
-	Carbohydrates    decimal.Decimal
-	Protein          decimal.Decimal
-	Calories         decimal.Decimal
-	UnitType         bool
-	Brand            *string
-	IngredientID     *uuid.UUID
-	Amount           decimal.Decimal
-	ServingsName     string
-	ServingsAmount   decimal.Decimal
-	UserID           uuid.UUID
-	MealPlanInstance *uuid.UUID
-	FoodLogID        *uuid.UUID
+	ID                 uuid.UUID
+	Name               string
+	Date               pgtype.Date
+	Category           int
+	Fats               decimal.Decimal
+	Carbohydrates      decimal.Decimal
+	Protein            decimal.Decimal
+	Calories           decimal.Decimal
+	UnitType           bool
+	Brand              *string
+	IngredientID       *uuid.UUID
+	Amount             decimal.Decimal
+	ServingsName       string
+	ServingsAmount     decimal.Decimal
+	UserID             uuid.UUID
+	MealPlanInstanceID *uuid.UUID
+	FoodLogID          *uuid.UUID
 }
 
 type RefreshToken struct {

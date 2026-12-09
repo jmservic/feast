@@ -58,7 +58,7 @@ CREATE TABLE meal_planner (
 	servings_name text NOT NULL,
 	servings_amount decimal NOT NULL,
 	user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-	meal_plan_instance uuid,
+	meal_plan_instance_id uuid,
 	food_log_id uuid REFERENCES food_log (id) ON DELETE SET NULL
 );
 

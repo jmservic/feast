@@ -9,7 +9,7 @@ type MealPlanItem struct {
 	Id             uuid.UUID       `json:"id"`
 	Name           string          `json:"name"`
 	Day            int             `json:"day"`
-	Category       int             `json:"category"`
+	Category       Category        `json:"category"`
 	Fats           decimal.Decimal `json:"fats"`
 	Carbohydrates  decimal.Decimal `json:"carbohydrates"`
 	Protein        decimal.Decimal `json:"protein"`

@@ -138,7 +138,7 @@ func main() {
 	handler.Handle("PATCH /api/logs/{log_item_id}", cfg.middlewareAuthentication(cfg.handlerUpdateFoodItem))
 	handler.Handle("DELETE /api/logs/{log_item_id}", cfg.middlewareAuthentication(cfg.handlerDeleteFoodItem))
 
-	// Meal Plan
+	// Meal Plans
 	handler.Handle("GET /api/meal_plans", cfg.middlewareAuthentication(cfg.handlerGetMealPlans))
 	handler.Handle("GET /api/meal_plans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerGetMealPlan))
 	handler.Handle("POST /api/meal_plans", cfg.middlewareAuthentication(cfg.handlerCreateMealPlan))

@@ -2,24 +2,14 @@ package main
 
 import (
 	"encoding/json"
-	//"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-
-	//	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jmservic/feast/internal/constants"
 	"github.com/jmservic/feast/internal/database"
 	"github.com/jmservic/feast/internal/dto"
-
-	//	"github.com/jmservic/feast/internal/dto"
-	"net/http"
-
 	"github.com/shopspring/decimal"
-	//"time"
-	/*"slices"
-	"strconv"
-	"strings"
-	"sync "*/)
+	"net/http"
+)
 
 func (cfg apiConfig) handlerGetMealPlans(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
 	storedMealPlans, err := cfg.db.GetMealPlans(r.Context(), userId)
