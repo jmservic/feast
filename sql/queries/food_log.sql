@@ -1,5 +1,5 @@
 -- name: CreateFoodItem :one
-INSERT INTO food_log (name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredients_id, amount, servings_name, servings_amount, user_id)
+INSERT INTO food_log (name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id)
 VALUES (
 $1, 
 $2,

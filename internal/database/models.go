@@ -28,7 +28,7 @@ type FoodLog struct {
 	Calories       decimal.Decimal
 	UnitType       bool
 	Brand          *string
-	IngredientsID  *uuid.UUID
+	IngredientID   *uuid.UUID
 	Amount         decimal.Decimal
 	ServingsName   string
 	ServingsAmount decimal.Decimal

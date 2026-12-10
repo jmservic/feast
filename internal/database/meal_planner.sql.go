@@ -9,7 +9,93 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/shopspring/decimal"
 )
+
+const createMealPlannerItem = `-- name: CreateMealPlannerItem :one
+INSERT INTO meal_planner (name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, meal_plan_instance_id, food_log_id)
+VALUES (
+	$1,
+	$2,
+	$3,
+	$4,
+	$5,
+	$6,
+	$7,
+	$8,
+	$9,
+	$10,
+	$11,
+	$12,
+	$13,
+	$14,
+	$15,
+	$16
+)
+RETURNING id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, meal_plan_instance_id, food_log_id
+`
+
+type CreateMealPlannerItemParams struct {
+	Name               string
+	Date               pgtype.Date
+	Category           int
+	Fats               decimal.Decimal
+	Carbohydrates      decimal.Decimal
+	Protein            decimal.Decimal
+	Calories           decimal.Decimal
+	UnitType           bool
+	Brand              *string
+	IngredientID       *uuid.UUID
+	Amount             decimal.Decimal
+	ServingsName       string
+	ServingsAmount     decimal.Decimal
+	UserID             uuid.UUID
+	MealPlanInstanceID *uuid.UUID
+	FoodLogID          *uuid.UUID
+}
+
+func (q *Queries) CreateMealPlannerItem(ctx context.Context, arg CreateMealPlannerItemParams) (MealPlanner, error) {
+	row := q.db.QueryRow(ctx, createMealPlannerItem,
+		arg.Name,
+		arg.Date,
+		arg.Category,
+		arg.Fats,
+		arg.Carbohydrates,
+		arg.Protein,
+		arg.Calories,
+		arg.UnitType,
+		arg.Brand,
+		arg.IngredientID,
+		arg.Amount,
+		arg.ServingsName,
+		arg.ServingsAmount,
+		arg.UserID,
+		arg.MealPlanInstanceID,
+		arg.FoodLogID,
+	)
+	var i MealPlanner
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Date,
+		&i.Category,
+		&i.Fats,
+		&i.Carbohydrates,
+		&i.Protein,
+		&i.Calories,
+		&i.UnitType,
+		&i.Brand,
+		&i.IngredientID,
+		&i.Amount,
+		&i.ServingsName,
+		&i.ServingsAmount,
+		&i.UserID,
+		&i.MealPlanInstanceID,
+		&i.FoodLogID,
+	)
+	return i, err
+}
 
 const getMealPlannerItemById = `-- name: GetMealPlannerItemById :one
 SELECT 
@@ -57,4 +143,55 @@ func (q *Queries) GetMealPlannerItemById(ctx context.Context, id uuid.UUID) (Mea
 		&i.FoodLogID,
 	)
 	return i, err
+}
+
+const getUserMealPlannerItemsByRange = `-- name: GetUserMealPlannerItemsByRange :many
+SELECT id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, meal_plan_instance_id, food_log_id
+FROM meal_planner
+WHERE date BETWEEN $1 and $2 AND user_id = $3
+ORDER BY date ASC
+`
+
+type GetUserMealPlannerItemsByRangeParams struct {
+	StartDate pgtype.Date
+	EndDate   pgtype.Date
+	UserID    uuid.UUID
+}
+
+func (q *Queries) GetUserMealPlannerItemsByRange(ctx context.Context, arg GetUserMealPlannerItemsByRangeParams) ([]MealPlanner, error) {
+	rows, err := q.db.Query(ctx, getUserMealPlannerItemsByRange, arg.StartDate, arg.EndDate, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MealPlanner
+	for rows.Next() {
+		var i MealPlanner
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Date,
+			&i.Category,
+			&i.Fats,
+			&i.Carbohydrates,
+			&i.Protein,
+			&i.Calories,
+			&i.UnitType,
+			&i.Brand,
+			&i.IngredientID,
+			&i.Amount,
+			&i.ServingsName,
+			&i.ServingsAmount,
+			&i.UserID,
+			&i.MealPlanInstanceID,
+			&i.FoodLogID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

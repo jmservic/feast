@@ -15,7 +15,7 @@ CREATE TABLE food_log(
 	calories numeric(26, 16) NOT NULL,
 	unit_type boolean NOT NULL, -- weight vs volume
 	brand text,
-	ingredients_id uuid REFERENCES ingredients (id) ON DELETE SET NULL,
+	ingredient_id uuid REFERENCES ingredients (id) ON DELETE SET NULL,
 	amount decimal NOT NULL, --total amount
 	servings_name text NOT NULL,
 	servings_amount decimal NOT NULL,

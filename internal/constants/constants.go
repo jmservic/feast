@@ -63,6 +63,7 @@ const (
 	MealPlanCreationErrStr                       string = "error creating a new meal plan"
 	MealPlanItemCreationErrStr                   string = "error creating or updating meal plan items"
 	MealPlanItemDeleteErrStr                     string = "error deleting meal plan items"
+	MealPlannerItemCreationErrStr                string = "error creating a meal planner item"
 	MealPlanUpdateErrStr                         string = "error updating the meal plan"
 	NotAuthorizedErrStr                          string = "not authorized"
 	PasswordHashErrStr                           string = "error hashing the password" // #nosec G101

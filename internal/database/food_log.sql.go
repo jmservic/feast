@@ -14,7 +14,7 @@ import (
 )
 
 const createFoodItem = `-- name: CreateFoodItem :one
-INSERT INTO food_log (name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredients_id, amount, servings_name, servings_amount, user_id)
+INSERT INTO food_log (name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id)
 VALUES (
 $1, 
 $2,
@@ -31,7 +31,7 @@ $12,
 $13,
 $14
 )
-RETURNING id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredients_id, amount, servings_name, servings_amount, user_id, created_at
+RETURNING id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, created_at
 `
 
 type CreateFoodItemParams struct {
@@ -44,7 +44,7 @@ type CreateFoodItemParams struct {
 	Calories       decimal.Decimal
 	UnitType       bool
 	Brand          *string
-	IngredientsID  *uuid.UUID
+	IngredientID   *uuid.UUID
 	Amount         decimal.Decimal
 	ServingsName   string
 	ServingsAmount decimal.Decimal
@@ -62,7 +62,7 @@ func (q *Queries) CreateFoodItem(ctx context.Context, arg CreateFoodItemParams) 
 		arg.Calories,
 		arg.UnitType,
 		arg.Brand,
-		arg.IngredientsID,
+		arg.IngredientID,
 		arg.Amount,
 		arg.ServingsName,
 		arg.ServingsAmount,
@@ -80,7 +80,7 @@ func (q *Queries) CreateFoodItem(ctx context.Context, arg CreateFoodItemParams) 
 		&i.Calories,
 		&i.UnitType,
 		&i.Brand,
-		&i.IngredientsID,
+		&i.IngredientID,
 		&i.Amount,
 		&i.ServingsName,
 		&i.ServingsAmount,
@@ -101,7 +101,7 @@ func (q *Queries) DeleteFoodItem(ctx context.Context, id uuid.UUID) error {
 }
 
 const getFoodItemById = `-- name: GetFoodItemById :one
-SELECT id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredients_id, amount, servings_name, servings_amount, user_id, created_at FROM food_log
+SELECT id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, created_at FROM food_log
 WHERE id = $1
 `
 
@@ -119,7 +119,7 @@ func (q *Queries) GetFoodItemById(ctx context.Context, id uuid.UUID) (FoodLog, e
 		&i.Calories,
 		&i.UnitType,
 		&i.Brand,
-		&i.IngredientsID,
+		&i.IngredientID,
 		&i.Amount,
 		&i.ServingsName,
 		&i.ServingsAmount,
@@ -130,7 +130,7 @@ func (q *Queries) GetFoodItemById(ctx context.Context, id uuid.UUID) (FoodLog, e
 }
 
 const getUserFoodItemsByRange = `-- name: GetUserFoodItemsByRange :many
-SELECT id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredients_id, amount, servings_name, servings_amount, user_id, created_at
+SELECT id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, created_at
 FROM food_log
 WHERE date BETWEEN $1 and $2 AND user_id = $3
 ORDER BY date ASC
@@ -162,7 +162,7 @@ func (q *Queries) GetUserFoodItemsByRange(ctx context.Context, arg GetUserFoodIt
 			&i.Calories,
 			&i.UnitType,
 			&i.Brand,
-			&i.IngredientsID,
+			&i.IngredientID,
 			&i.Amount,
 			&i.ServingsName,
 			&i.ServingsAmount,
@@ -192,7 +192,7 @@ SET
 	servings_name = $9,
 	servings_amount = $10
 WHERE id = $1 
-RETURNING id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredients_id, amount, servings_name, servings_amount, user_id, created_at
+RETURNING id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, created_at
 `
 
 type UpdateFoodItemParams struct {
@@ -233,7 +233,7 @@ func (q *Queries) UpdateFoodItem(ctx context.Context, arg UpdateFoodItemParams) 
 		&i.Calories,
 		&i.UnitType,
 		&i.Brand,
-		&i.IngredientsID,
+		&i.IngredientID,
 		&i.Amount,
 		&i.ServingsName,
 		&i.ServingsAmount,

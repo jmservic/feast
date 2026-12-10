@@ -172,7 +172,7 @@ func (cfg apiConfig) handlerCreateFoodItem(w http.ResponseWriter, r *http.Reques
 		Calories:       ingredient.Calories.Mul(itemInfo.Amount),
 		UnitType:       ingredient.UnitType,
 		Brand:          ingredient.Brand,
-		IngredientsID:  &ingredient.ID,
+		IngredientID:   &ingredient.ID,
 		Amount:         itemInfo.Amount,
 		ServingsName:   itemInfo.ServingsName,
 		ServingsAmount: itemInfo.AmountInServings,
