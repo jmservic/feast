@@ -97,6 +97,16 @@ func (q *Queries) CreateMealPlannerItem(ctx context.Context, arg CreateMealPlann
 	return i, err
 }
 
+const deleteMealPlannerItem = `-- name: DeleteMealPlannerItem :exec
+DELETE FROM meal_planner
+WHERE id = $1
+`
+
+func (q *Queries) DeleteMealPlannerItem(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteMealPlannerItem, id)
+	return err
+}
+
 const getMealPlannerItemById = `-- name: GetMealPlannerItemById :one
 SELECT 
 	id,
@@ -194,4 +204,69 @@ func (q *Queries) GetUserMealPlannerItemsByRange(ctx context.Context, arg GetUse
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateMealPlannerItem = `-- name: UpdateMealPlannerItem :one
+UPDATE meal_planner
+SET
+	date = $2,
+	category = $3,
+	fats = $4,
+	carbohydrates = $5,
+	protein = $6,
+	calories = $7,
+	amount = $8,
+	servings_name = $9,
+	servings_amount = $10
+WHERE id = $1 
+RETURNING id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, meal_plan_instance_id, food_log_id
+`
+
+type UpdateMealPlannerItemParams struct {
+	ID             uuid.UUID
+	Date           pgtype.Date
+	Category       int
+	Fats           decimal.Decimal
+	Carbohydrates  decimal.Decimal
+	Protein        decimal.Decimal
+	Calories       decimal.Decimal
+	Amount         decimal.Decimal
+	ServingsName   string
+	ServingsAmount decimal.Decimal
+}
+
+func (q *Queries) UpdateMealPlannerItem(ctx context.Context, arg UpdateMealPlannerItemParams) (MealPlanner, error) {
+	row := q.db.QueryRow(ctx, updateMealPlannerItem,
+		arg.ID,
+		arg.Date,
+		arg.Category,
+		arg.Fats,
+		arg.Carbohydrates,
+		arg.Protein,
+		arg.Calories,
+		arg.Amount,
+		arg.ServingsName,
+		arg.ServingsAmount,
+	)
+	var i MealPlanner
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Date,
+		&i.Category,
+		&i.Fats,
+		&i.Carbohydrates,
+		&i.Protein,
+		&i.Calories,
+		&i.UnitType,
+		&i.Brand,
+		&i.IngredientID,
+		&i.Amount,
+		&i.ServingsName,
+		&i.ServingsAmount,
+		&i.UserID,
+		&i.MealPlanInstanceID,
+		&i.FoodLogID,
+	)
+	return i, err
 }

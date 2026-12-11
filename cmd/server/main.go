@@ -145,6 +145,13 @@ func main() {
 	handler.Handle("PATCH /api/meal_plans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerUpdateMealPlan))
 	handler.Handle("DELETE /api/meal_plans/{meal_plan_id}", cfg.middlewareAuthentication(cfg.handlerDeleteMealPlan))
 
+	// Meal Planner
+	handler.Handle("GET /api/meal_planners", cfg.middlewareAuthentication(cfg.handlerGetMealPlannerItems))
+	handler.Handle("GET /api/meal_planners/{meal_planner_item_id}", cfg.middlewareAuthentication(cfg.handlerGetMealPlannerItem))
+	handler.Handle("POST /api/meal_planners", cfg.middlewareAuthentication(cfg.handlerCreateMealPlannerItem))
+	handler.Handle("PATCH /api/meal_planners/{meal_planner_item_id}", cfg.middlewareAuthentication(cfg.handlerUpdateMealPlannerItem))
+	handler.Handle("DELETE /api/meal_planners/{meal_planner_item_id}", cfg.middlewareAuthentication(cfg.handlerDeleteMealPlannerItem))
+
 	// Admin
 	handler.HandleFunc("POST /admin/reset", cfg.handlerReset)
 	/*handler.Handle("GET /authorized-endpoint", cfg.middlewareAuthentication(func(w http.ResponseWriter, res *http.Request, userId uuid.UUID) {

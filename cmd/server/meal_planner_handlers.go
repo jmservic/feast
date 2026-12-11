@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	//	"fmt"
 	"github.com/google/uuid"
 	"github.com/jmservic/feast/internal/constants"
@@ -12,10 +13,11 @@ import (
 	"github.com/shopspring/decimal"
 	"net/http"
 	"time"
-	/*"slices"
-	  "strconv"
-	  "strings"
-	  "sync "*/)
+	//"slices"
+	// "strconv"
+	"strings"
+	//	  "sync "*/
+)
 
 func (cfg apiConfig) handlerGetMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
 	mealPlannerItemId, err := uuid.Parse(r.PathValue("meal_planner_item_id"))
@@ -151,6 +153,31 @@ func (cfg apiConfig) handlerGetMealPlannerItems(w http.ResponseWriter, r *http.R
 }
 
 func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+	itemType := strings.ToLower(r.FormValue("item_type"))
+	var (
+		rtnStruct    any
+		responseCode int
+		errString    string
+		err          error
+	)
+	switch itemType {
+	case "meal_plan":
+		rtnStruct, responseCode, errString, err = CreateIngredientMealPlannerItem(r, userId, cfg.db)
+	case "ingredient":
+		rtnStruct, responseCode, errString, err = CreateMealPlanMealPlannerItem(r, userId, cfg.db)
+	default:
+
+	}
+
+	if err != nil {
+		respondWithError(w, responseCode, errString, err)
+		return
+	}
+
+	respondWithJSON(w, http.StatusCreated, rtnStruct)
+}
+
+func CreateIngredientMealPlannerItem(r *http.Request, userId uuid.UUID, db *database.Queries) (dto.MealPlannerItem, int, string, error) {
 	itemInfo := struct {
 		Id               uuid.UUID       `json:"id"`
 		Date             time.Time       `json:"date"`
@@ -162,33 +189,29 @@ func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http
 
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(&itemInfo); err != nil {
-		respondWithError(w, http.StatusInternalServerError, constants.JsonDecodeErrStr, err)
-		return
+		return dto.MealPlannerItem{}, http.StatusInternalServerError, constants.JsonDecodeErrStr, err
 	}
 
 	if !itemInfo.Amount.IsPositive() || itemInfo.AmountInServings.IsNegative() {
-		respondWithError(w, http.StatusBadRequest, constants.InvalidAmountErrStr, nil)
-		return
+		return dto.MealPlannerItem{}, http.StatusBadRequest, constants.InvalidAmountErrStr, errors.New(constants.InvalidAmountErrStr)
 	}
 
 	if itemInfo.ServingsName == "" {
-		respondWithError(w, http.StatusBadRequest, constants.InvalidServingsErrStr, nil)
-		return
+		return dto.MealPlannerItem{}, http.StatusBadRequest, constants.InvalidServingsErrStr, errors.New(constants.InvalidServingsErrStr)
 	}
 
-	ingredient, err := cfg.db.GetIngredientById(r.Context(), itemInfo.Id)
+	ingredient, err := db.GetIngredientById(r.Context(), itemInfo.Id)
 	if err != nil {
-		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetIngredientErrStr, err)
-		return
+		return dto.MealPlannerItem{}, mapDbErrorToHttpStatusCode(err), constants.GetIngredientErrStr, err
 	}
+
 	date := pgtype.Date{}
 	err = date.Scan(itemInfo.Date)
 	if err != nil {
-		respondWithError(w, http.StatusBadRequest, constants.ConvertTimeToDbDateErrStr, err)
-		return
+		return dto.MealPlannerItem{}, http.StatusBadRequest, constants.ConvertTimeToDbDateErrStr, err
 	}
 
-	storedMealPlannerItem, err := cfg.db.CreateMealPlannerItem(r.Context(), database.CreateMealPlannerItemParams{
+	storedMealPlannerItem, err := db.CreateMealPlannerItem(r.Context(), database.CreateMealPlannerItemParams{
 		Name:           ingredient.Name,
 		Date:           date,
 		Category:       int(itemInfo.Category),
@@ -206,8 +229,7 @@ func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http
 	})
 
 	if err != nil {
-		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.MealPlannerItemCreationErrStr, err)
-		return
+		return dto.MealPlannerItem{}, mapDbErrorToHttpStatusCode(err), constants.MealPlannerItemCreationErrStr, err
 	}
 
 	var brand string
@@ -215,7 +237,7 @@ func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http
 		brand = *storedMealPlannerItem.Brand
 	}
 
-	respondWithJSON(w, http.StatusCreated, dto.MealPlannerItem{
+	return dto.MealPlannerItem{
 		Id:             storedMealPlannerItem.ID,
 		Date:           storedMealPlannerItem.Date.Time,
 		Category:       dto.Category(storedMealPlannerItem.Category),
@@ -230,7 +252,21 @@ func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http
 		ServingsName:   storedMealPlannerItem.ServingsName,
 		ServingsAmount: storedMealPlannerItem.ServingsAmount,
 		UserId:         userId,
-	})
+	}, http.StatusCreated, "", nil
+}
+
+func CreateMealPlanMealPlannerItem(r *http.Request, userId uuid.UUID, db *database.Queries) ([]dto.MealPlannerItem, int, string, error) {
+	mealPlanInfo := struct {
+		Id        uuid.UUID `json:"id"`
+		StartDate time.Time `json:"start_date"`
+	}{}
+
+	decoder := json.NewDecoder(r.Body)
+	if err := decoder.Decode(&mealPlanInfo); err != nil {
+		return nil, http.StatusInternalServerError, constants.JsonDecodeErrStr, err
+	}
+
+	return nil, http.StatusInternalServerError, "not implemented", errors.New("not implemented")
 }
 
 func (cfg apiConfig) handlerUpdateMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
@@ -260,7 +296,7 @@ func (cfg apiConfig) handlerUpdateMealPlannerItem(w http.ResponseWriter, r *http
 		AmountInServings *decimal.Decimal `json:"amount_in_servings"`
 	}{}
 
-	mealPlannerUpdateParams := database.UpdateMealPlanParams{ID: mealPlannerItemId}
+	mealPlannerItemUpdateParams := database.UpdateMealPlannerItemParams{ID: mealPlannerItemId}
 
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(&itemUpdateInfo); err != nil {
@@ -276,75 +312,112 @@ func (cfg apiConfig) handlerUpdateMealPlannerItem(w http.ResponseWriter, r *http
 			return
 		}
 
-		foodItemUpdateParams.Date = date
+		mealPlannerItemUpdateParams.Date = date
 	} else {
-		foodItemUpdateParams.Date = storedFoodItem.Date
+		mealPlannerItemUpdateParams.Date = storedMealPlannerItem.Date
 	}
 
 	if itemUpdateInfo.Category != nil {
-		foodItemUpdateParams.Category = int(*itemUpdateInfo.Category)
+		mealPlannerItemUpdateParams.Category = int(*itemUpdateInfo.Category)
 	} else {
-		foodItemUpdateParams.Category = storedFoodItem.Category
+		mealPlannerItemUpdateParams.Category = storedMealPlannerItem.Category
 	}
 
-	if itemUpdateInfo.Amount != nil && itemUpdateInfo.Amount.IsPositive() && *itemUpdateInfo.Amount != storedFoodItem.Amount {
-		oldAmount := storedFoodItem.Amount
+	if itemUpdateInfo.Amount != nil && itemUpdateInfo.Amount.IsPositive() && *itemUpdateInfo.Amount != storedMealPlannerItem.Amount {
+		oldAmount := storedMealPlannerItem.Amount
 		newAmount := *itemUpdateInfo.Amount
-		foodItemUpdateParams.Fats = storedFoodItem.Fats.Div(oldAmount).Mul(newAmount)
-		foodItemUpdateParams.Carbohydrates = storedFoodItem.Carbohydrates.Div(oldAmount).Mul(newAmount)
-		foodItemUpdateParams.Protein = storedFoodItem.Protein.Div(oldAmount).Mul(newAmount)
-		foodItemUpdateParams.Calories = storedFoodItem.Calories.Div(oldAmount).Mul(newAmount)
-		foodItemUpdateParams.Amount = newAmount
+		mealPlannerItemUpdateParams.Fats = storedMealPlannerItem.Fats.Div(oldAmount).Mul(newAmount)
+		mealPlannerItemUpdateParams.Carbohydrates = storedMealPlannerItem.Carbohydrates.Div(oldAmount).Mul(newAmount)
+		mealPlannerItemUpdateParams.Protein = storedMealPlannerItem.Protein.Div(oldAmount).Mul(newAmount)
+		mealPlannerItemUpdateParams.Calories = storedMealPlannerItem.Calories.Div(oldAmount).Mul(newAmount)
+		mealPlannerItemUpdateParams.Amount = newAmount
 	} else {
-		foodItemUpdateParams.Fats = storedFoodItem.Fats
-		foodItemUpdateParams.Carbohydrates = storedFoodItem.Carbohydrates
-		foodItemUpdateParams.Protein = storedFoodItem.Protein
-		foodItemUpdateParams.Calories = storedFoodItem.Calories
-		foodItemUpdateParams.Amount = storedFoodItem.Amount
+		mealPlannerItemUpdateParams.Fats = storedMealPlannerItem.Fats
+		mealPlannerItemUpdateParams.Carbohydrates = storedMealPlannerItem.Carbohydrates
+		mealPlannerItemUpdateParams.Protein = storedMealPlannerItem.Protein
+		mealPlannerItemUpdateParams.Calories = storedMealPlannerItem.Calories
+		mealPlannerItemUpdateParams.Amount = storedMealPlannerItem.Amount
 	}
 
 	if itemUpdateInfo.ServingsName != nil && *itemUpdateInfo.ServingsName != "" {
-		foodItemUpdateParams.ServingsName = *itemUpdateInfo.ServingsName
+		mealPlannerItemUpdateParams.ServingsName = *itemUpdateInfo.ServingsName
 	} else {
-		foodItemUpdateParams.ServingsName = storedFoodItem.ServingsName
+		mealPlannerItemUpdateParams.ServingsName = storedMealPlannerItem.ServingsName
 	}
 
 	if itemUpdateInfo.AmountInServings != nil && !itemUpdateInfo.AmountInServings.IsNegative() {
-		foodItemUpdateParams.ServingsAmount = *itemUpdateInfo.AmountInServings
+		mealPlannerItemUpdateParams.ServingsAmount = *itemUpdateInfo.AmountInServings
 	} else {
-		foodItemUpdateParams.ServingsAmount = storedFoodItem.ServingsAmount
+		mealPlannerItemUpdateParams.ServingsAmount = storedMealPlannerItem.ServingsAmount
 	}
 
-	updatedFoodItem, err := cfg.db.UpdateFoodItem(r.Context(), foodItemUpdateParams)
+	updatedMealPlannerItem, err := cfg.db.UpdateMealPlannerItem(r.Context(), mealPlannerItemUpdateParams)
 	if err != nil {
 		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.FoodItemUpdateErrStr, err)
 		return
 	}
 
-	brand := ""
-	if updatedFoodItem.Brand != nil {
-		brand = *updatedFoodItem.Brand
+	var (
+		brand                         string
+		mealPlanInstanceId, foodLogId uuid.UUID
+	)
+	if storedMealPlannerItem.Brand != nil {
+		brand = *storedMealPlannerItem.Brand
 	}
 
-	respondWithJSON(w, http.StatusOK, dto.FoodItem{
-		Id:             updatedFoodItem.ID,
-		Date:           updatedFoodItem.Date.Time,
-		Category:       dto.Category(updatedFoodItem.Category),
-		Name:           updatedFoodItem.Name,
-		Fats:           updatedFoodItem.Fats,
-		Carbohydrates:  updatedFoodItem.Carbohydrates,
-		Protein:        updatedFoodItem.Protein,
-		Calories:       updatedFoodItem.Calories,
-		Brand:          brand,
-		UnitType:       dto.Measurement(updatedFoodItem.UnitType),
-		Amount:         updatedFoodItem.Amount,
-		ServingsName:   updatedFoodItem.ServingsName,
-		ServingsAmount: updatedFoodItem.ServingsAmount,
-		UserId:         userId,
-	})
+	if storedMealPlannerItem.MealPlanInstanceID != nil {
+		mealPlanInstanceId = *storedMealPlannerItem.MealPlanInstanceID
+	}
 
+	if storedMealPlannerItem.FoodLogID != nil {
+		foodLogId = *storedMealPlannerItem.FoodLogID
+	}
+
+	respondWithJSON(w, http.StatusOK, dto.MealPlannerItem{
+		Id:                 updatedMealPlannerItem.ID,
+		Date:               updatedMealPlannerItem.Date.Time,
+		Category:           dto.Category(updatedMealPlannerItem.Category),
+		Name:               updatedMealPlannerItem.Name,
+		Fats:               updatedMealPlannerItem.Fats,
+		Carbohydrates:      updatedMealPlannerItem.Carbohydrates,
+		Protein:            updatedMealPlannerItem.Protein,
+		Calories:           updatedMealPlannerItem.Calories,
+		Brand:              brand,
+		UnitType:           dto.Measurement(updatedMealPlannerItem.UnitType),
+		Amount:             updatedMealPlannerItem.Amount,
+		ServingsName:       updatedMealPlannerItem.ServingsName,
+		ServingsAmount:     updatedMealPlannerItem.ServingsAmount,
+		UserId:             userId,
+		MealPlanInstanceId: mealPlanInstanceId,
+		FoodLogId:          foodLogId,
+	})
 }
 
 func (cfg apiConfig) handlerDeleteMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+	mealPlannerItemId, err := uuid.Parse(r.PathValue("meal_planner_item_id"))
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, constants.InvalidUUIDErrStr, err)
+		return
+	}
 
+	storedMealPlannerItem, err := cfg.db.GetMealPlannerItemById(r.Context(), mealPlannerItemId)
+
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetMealPlannerItemErrStr, err)
+		return
+	}
+
+	if storedMealPlannerItem.UserID != userId {
+		respondWithError(w, http.StatusForbidden, constants.NotAuthorizedErrStr, nil)
+		return
+	}
+
+	err = cfg.db.DeleteMealPlannerItem(r.Context(), mealPlannerItemId)
+
+	if err != nil {
+		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetFoodItemErrStr, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }

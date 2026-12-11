@@ -47,3 +47,22 @@ SELECT *
 FROM meal_planner
 WHERE date BETWEEN @start_date and @end_date AND user_id = @user_id
 ORDER BY date ASC;
+
+-- name: UpdateMealPlannerItem :one
+UPDATE meal_planner
+SET
+	date = $2,
+	category = $3,
+	fats = $4,
+	carbohydrates = $5,
+	protein = $6,
+	calories = $7,
+	amount = $8,
+	servings_name = $9,
+	servings_amount = $10
+WHERE id = $1 
+RETURNING *;
+
+-- name: DeleteMealPlannerItem :exec
+DELETE FROM meal_planner
+WHERE id = $1;
