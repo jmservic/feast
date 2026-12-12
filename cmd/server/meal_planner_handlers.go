@@ -5,9 +5,9 @@ import (
 	"errors"
 	//	"fmt"
 	"github.com/google/uuid"
-	"github.com/jmservic/feast/internal/constants"
-	//"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jmservic/feast/internal/constants"
 	"github.com/jmservic/feast/internal/database"
 	"github.com/jmservic/feast/internal/dto"
 	"github.com/shopspring/decimal"
@@ -160,11 +160,19 @@ func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http
 		errString    string
 		err          error
 	)
+	tx, err := cfg.pool.BeginTx(r.Context(), pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, constants.BeginTransactionErrStr, err)
+		return
+	}
+	defer tx.Rollback(r.Context())
+
+	queries := cfg.db.WithTx(tx)
 	switch itemType {
 	case "meal_plan":
-		rtnStruct, responseCode, errString, err = CreateIngredientMealPlannerItem(r, userId, cfg.db)
+		rtnStruct, responseCode, errString, err = CreateIngredientMealPlannerItem(r, userId, queries)
 	case "ingredient":
-		rtnStruct, responseCode, errString, err = CreateMealPlanMealPlannerItem(r, userId, cfg.db)
+		rtnStruct, responseCode, errString, err = CreateMealPlanMealPlannerItem(r, userId, queries)
 	default:
 
 	}
@@ -174,6 +182,7 @@ func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http
 		return
 	}
 
+	tx.Commit(r.Context())
 	respondWithJSON(w, http.StatusCreated, rtnStruct)
 }
 
@@ -264,6 +273,76 @@ func CreateMealPlanMealPlannerItem(r *http.Request, userId uuid.UUID, db *databa
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(&mealPlanInfo); err != nil {
 		return nil, http.StatusInternalServerError, constants.JsonDecodeErrStr, err
+	}
+
+	storedMealPlan, err := db.GetMealPlanById(r.Context(), mealPlanInfo.Id)
+	if err != nil {
+		return nil, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanErrStr, err
+	}
+
+	if storedMealPlan.UserID != userId {
+		return nil, http.StatusForbidden, constants.ForbiddenErrStr, errors.New(constants.ForbiddenErrStr)
+	}
+
+	mealPlanItems, err := db.GetMealPlanItems(r.Context(), storedMealPlan.ID)
+	if err != nil {
+		return nil, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanItemsErrStr, err
+	}
+
+	mealPlannerItems := make([]dto.MealPlannerItem, 0, len(mealPlanItems))
+	instanceId := uuid.New()
+
+	for _, mealPlanItem := range mealPlanItems {
+
+		date := pgtype.Date{}
+		err = date.Scan(mealPlanInfo.StartDate.AddDate(0, 0, mealPlanItem.Day))
+		if err != nil {
+			return nil, http.StatusBadRequest, constants.ConvertTimeToDbDateErrStr, err
+		}
+
+		storedMealPlannerItem, err := db.CreateMealPlannerItem(r.Context(), database.CreateMealPlannerItemParams{
+			Name:               mealPlanItem.Name,
+			Date:               date,
+			Category:           mealPlanItem.Category,
+			Fats:               mealPlanItem.Fats,
+			Carbohydrates:      mealPlanItem.Carbohydrates,
+			Protein:            mealPlanItem.Protein,
+			Calories:           mealPlanItem.Calories,
+			UnitType:           mealPlanItem.UnitType,
+			Brand:              mealPlanItem.Brand,
+			IngredientID:       mealPlanItem.IngredientID,
+			Amount:             mealPlanItem.Amount,
+			ServingsName:       mealPlanItem.ServingsName,
+			ServingsAmount:     mealPlanItem.ServingsAmount,
+			UserID:             userId,
+			MealPlanInstanceID: &instanceId,
+		})
+		if err != nil {
+			return nil, mapDbErrorToHttpStatusCode(err), constants.MealPlanItemCreationErrStr, err
+		}
+
+		var brand string
+		if storedMealPlannerItem.Brand != nil {
+			brand = *storedMealPlannerItem.Brand
+		}
+
+		mealPlannerItems = append(mealPlannerItems, dto.MealPlannerItem{
+			Id:                 storedMealPlannerItem.ID,
+			Date:               storedMealPlannerItem.Date.Time,
+			Category:           dto.Category(storedMealPlannerItem.Category),
+			Name:               storedMealPlannerItem.Name,
+			Fats:               storedMealPlannerItem.Fats,
+			Carbohydrates:      storedMealPlannerItem.Carbohydrates,
+			Protein:            storedMealPlannerItem.Protein,
+			Calories:           storedMealPlannerItem.Calories,
+			Brand:              brand,
+			UnitType:           dto.Measurement(storedMealPlannerItem.UnitType),
+			Amount:             storedMealPlannerItem.Amount,
+			ServingsName:       storedMealPlannerItem.ServingsName,
+			ServingsAmount:     storedMealPlannerItem.ServingsAmount,
+			UserId:             userId,
+			MealPlanInstanceId: instanceId,
+		})
 	}
 
 	return nil, http.StatusInternalServerError, "not implemented", errors.New("not implemented")
