@@ -117,12 +117,13 @@ CREATE VIEW meal_planner AS
 		servings_name,
 		servings_amount,
 		user_id,
-		NULL AS household_amount,
 		NULL AS household_id, 
+		NULL AS household_amount,
 		NULL AS household_member_id,
+		'user' AS kind,
 		meal_plan_instance_id,
 		food_log_id
-		FROM user_meal_planner
+	FROM user_meal_planner
 	UNION ALL
 	SELECT 
 		id,
@@ -136,13 +137,14 @@ CREATE VIEW meal_planner AS
 		unit_type,
 		brand,
 		ingredient_id,
-		hm.amount AS household_amount,
+		m.amount,
 		servings_name,
 		servings_amount,
 		user_id,
 		household_id,
+		hm.amount AS household_amount,
 		m.household_member_id,
-		m.amount,
+		'household' AS kind,
 		meal_plan_instance_id,
 		m.food_log_id
 	FROM household_meal_planner hm

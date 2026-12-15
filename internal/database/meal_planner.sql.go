@@ -13,8 +13,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-const createMealPlannerItem = `-- name: CreateMealPlannerItem :one
-INSERT INTO meal_planner (name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, meal_plan_instance_id, food_log_id)
+const createUserMealPlannerItem = `-- name: CreateUserMealPlannerItem :one
+INSERT INTO user_meal_planner (name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, meal_plan_instance_id, food_log_id)
 VALUES (
 	$1,
 	$2,
@@ -36,7 +36,7 @@ VALUES (
 RETURNING id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, meal_plan_instance_id, food_log_id
 `
 
-type CreateMealPlannerItemParams struct {
+type CreateUserMealPlannerItemParams struct {
 	Name               string
 	Date               pgtype.Date
 	Category           int
@@ -55,8 +55,8 @@ type CreateMealPlannerItemParams struct {
 	FoodLogID          *uuid.UUID
 }
 
-func (q *Queries) CreateMealPlannerItem(ctx context.Context, arg CreateMealPlannerItemParams) (MealPlanner, error) {
-	row := q.db.QueryRow(ctx, createMealPlannerItem,
+func (q *Queries) CreateUserMealPlannerItem(ctx context.Context, arg CreateUserMealPlannerItemParams) (UserMealPlanner, error) {
+	row := q.db.QueryRow(ctx, createUserMealPlannerItem,
 		arg.Name,
 		arg.Date,
 		arg.Category,
@@ -74,7 +74,7 @@ func (q *Queries) CreateMealPlannerItem(ctx context.Context, arg CreateMealPlann
 		arg.MealPlanInstanceID,
 		arg.FoodLogID,
 	)
-	var i MealPlanner
+	var i UserMealPlanner
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -97,13 +97,13 @@ func (q *Queries) CreateMealPlannerItem(ctx context.Context, arg CreateMealPlann
 	return i, err
 }
 
-const deleteMealPlannerItem = `-- name: DeleteMealPlannerItem :exec
-DELETE FROM meal_planner
+const deleteUserMealPlannerItem = `-- name: DeleteUserMealPlannerItem :exec
+DELETE FROM user_meal_planner
 WHERE id = $1
 `
 
-func (q *Queries) DeleteMealPlannerItem(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteMealPlannerItem, id)
+func (q *Queries) DeleteUserMealPlannerItem(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserMealPlannerItem, id)
 	return err
 }
 
@@ -124,6 +124,10 @@ SELECT
 	servings_name,
 	servings_amount,
 	user_id,
+	household_id,
+	household_amount,
+	household_member_id,
+	kind,
 	meal_plan_instance_id,
 	food_log_id
 FROM meal_planner
@@ -149,6 +153,10 @@ func (q *Queries) GetMealPlannerItemById(ctx context.Context, id uuid.UUID) (Mea
 		&i.ServingsName,
 		&i.ServingsAmount,
 		&i.UserID,
+		&i.HouseholdID,
+		&i.HouseholdAmount,
+		&i.HouseholdMemberID,
+		&i.Kind,
 		&i.MealPlanInstanceID,
 		&i.FoodLogID,
 	)
@@ -156,9 +164,31 @@ func (q *Queries) GetMealPlannerItemById(ctx context.Context, id uuid.UUID) (Mea
 }
 
 const getUserMealPlannerItemsByRange = `-- name: GetUserMealPlannerItemsByRange :many
-SELECT id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, meal_plan_instance_id, food_log_id
-FROM meal_planner
-WHERE date BETWEEN $1 and $2 AND user_id = $3
+SELECT 
+	mp.id,
+	mp.name,
+	date,
+	category,
+	fats,
+	carbohydrates,
+	protein,
+	calories,
+	unit_type,
+	brand,
+	ingredient_id,
+	amount,
+	servings_name,
+	servings_amount,
+	mp.user_id,
+	mp.household_id,
+	household_amount,
+	household_member_id,
+	kind,
+	meal_plan_instance_id,
+	food_log_id
+FROM meal_planner mp
+LEFT JOIN household_members hm ON mp.household_member_id = hm.id
+WHERE date BETWEEN $1 AND $2 AND (mp.user_id = $3 OR  hm.user_id = $3)
 ORDER BY date ASC
 `
 
@@ -193,6 +223,10 @@ func (q *Queries) GetUserMealPlannerItemsByRange(ctx context.Context, arg GetUse
 			&i.ServingsName,
 			&i.ServingsAmount,
 			&i.UserID,
+			&i.HouseholdID,
+			&i.HouseholdAmount,
+			&i.HouseholdMemberID,
+			&i.Kind,
 			&i.MealPlanInstanceID,
 			&i.FoodLogID,
 		); err != nil {
@@ -206,8 +240,8 @@ func (q *Queries) GetUserMealPlannerItemsByRange(ctx context.Context, arg GetUse
 	return items, nil
 }
 
-const updateMealPlannerItem = `-- name: UpdateMealPlannerItem :one
-UPDATE meal_planner
+const updateUserMealPlannerItem = `-- name: UpdateUserMealPlannerItem :one
+UPDATE user_meal_planner
 SET
 	date = $2,
 	category = $3,
@@ -222,7 +256,7 @@ WHERE id = $1
 RETURNING id, name, date, category, fats, carbohydrates, protein, calories, unit_type, brand, ingredient_id, amount, servings_name, servings_amount, user_id, meal_plan_instance_id, food_log_id
 `
 
-type UpdateMealPlannerItemParams struct {
+type UpdateUserMealPlannerItemParams struct {
 	ID             uuid.UUID
 	Date           pgtype.Date
 	Category       int
@@ -235,8 +269,8 @@ type UpdateMealPlannerItemParams struct {
 	ServingsAmount decimal.Decimal
 }
 
-func (q *Queries) UpdateMealPlannerItem(ctx context.Context, arg UpdateMealPlannerItemParams) (MealPlanner, error) {
-	row := q.db.QueryRow(ctx, updateMealPlannerItem,
+func (q *Queries) UpdateUserMealPlannerItem(ctx context.Context, arg UpdateUserMealPlannerItemParams) (UserMealPlanner, error) {
+	row := q.db.QueryRow(ctx, updateUserMealPlannerItem,
 		arg.ID,
 		arg.Date,
 		arg.Category,
@@ -248,7 +282,7 @@ func (q *Queries) UpdateMealPlannerItem(ctx context.Context, arg UpdateMealPlann
 		arg.ServingsName,
 		arg.ServingsAmount,
 	)
-	var i MealPlanner
+	var i UserMealPlanner
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

@@ -220,7 +220,7 @@ func CreateIngredientMealPlannerItem(r *http.Request, userId uuid.UUID, db *data
 		return dto.MealPlannerItem{}, http.StatusBadRequest, constants.ConvertTimeToDbDateErrStr, err
 	}
 
-	storedMealPlannerItem, err := db.CreateMealPlannerItem(r.Context(), database.CreateMealPlannerItemParams{
+	storedMealPlannerItem, err := db.CreateUserMealPlannerItem(r.Context(), database.CreateUserMealPlannerItemParams{
 		Name:           ingredient.Name,
 		Date:           date,
 		Category:       int(itemInfo.Category),
@@ -300,7 +300,7 @@ func CreateMealPlanMealPlannerItem(r *http.Request, userId uuid.UUID, db *databa
 			return nil, http.StatusBadRequest, constants.ConvertTimeToDbDateErrStr, err
 		}
 
-		storedMealPlannerItem, err := db.CreateMealPlannerItem(r.Context(), database.CreateMealPlannerItemParams{
+		storedMealPlannerItem, err := db.CreateUserMealPlannerItem(r.Context(), database.CreateUserMealPlannerItemParams{
 			Name:               mealPlanItem.Name,
 			Date:               date,
 			Category:           mealPlanItem.Category,
@@ -375,7 +375,7 @@ func (cfg apiConfig) handlerUpdateMealPlannerItem(w http.ResponseWriter, r *http
 		AmountInServings *decimal.Decimal `json:"amount_in_servings"`
 	}{}
 
-	mealPlannerItemUpdateParams := database.UpdateMealPlannerItemParams{ID: mealPlannerItemId}
+	mealPlannerItemUpdateParams := database.UpdateUserMealPlannerItemParams{ID: mealPlannerItemId}
 
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(&itemUpdateInfo); err != nil {
@@ -430,7 +430,7 @@ func (cfg apiConfig) handlerUpdateMealPlannerItem(w http.ResponseWriter, r *http
 		mealPlannerItemUpdateParams.ServingsAmount = storedMealPlannerItem.ServingsAmount
 	}
 
-	updatedMealPlannerItem, err := cfg.db.UpdateMealPlannerItem(r.Context(), mealPlannerItemUpdateParams)
+	updatedMealPlannerItem, err := cfg.db.UpdateUserMealPlannerItem(r.Context(), mealPlannerItemUpdateParams)
 	if err != nil {
 		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.FoodItemUpdateErrStr, err)
 		return
@@ -491,7 +491,7 @@ func (cfg apiConfig) handlerDeleteMealPlannerItem(w http.ResponseWriter, r *http
 		return
 	}
 
-	err = cfg.db.DeleteMealPlannerItem(r.Context(), mealPlannerItemId)
+	err = cfg.db.DeleteUserMealPlannerItem(r.Context(), mealPlannerItemId)
 
 	if err != nil {
 		respondWithError(w, mapDbErrorToHttpStatusCode(err), constants.GetFoodItemErrStr, err)

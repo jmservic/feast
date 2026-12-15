@@ -51,6 +51,33 @@ type HouseholdInvite struct {
 	CreatedAt         time.Time
 }
 
+type HouseholdMealPlanner struct {
+	ID                 uuid.UUID
+	Name               string
+	Date               pgtype.Date
+	Category           int
+	Fats               decimal.Decimal
+	Carbohydrates      decimal.Decimal
+	Protein            decimal.Decimal
+	Calories           decimal.Decimal
+	UnitType           bool
+	Brand              *string
+	IngredientID       *uuid.UUID
+	Amount             decimal.Decimal
+	ServingsName       string
+	ServingsAmount     decimal.Decimal
+	UserID             uuid.UUID
+	HouseholdID        *uuid.UUID
+	MealPlanInstanceID *uuid.UUID
+}
+
+type HouseholdMealPlannerMember struct {
+	HouseholdMealPlannerID uuid.UUID
+	HouseholdMemberID      uuid.UUID
+	Amount                 decimal.Decimal
+	FoodLogID              *uuid.UUID
+}
+
 type HouseholdMember struct {
 	ID          uuid.UUID
 	Name        string
@@ -127,6 +154,10 @@ type MealPlanner struct {
 	ServingsName       string
 	ServingsAmount     decimal.Decimal
 	UserID             uuid.UUID
+	HouseholdID        interface{}
+	HouseholdAmount    interface{}
+	HouseholdMemberID  interface{}
+	Kind               string
 	MealPlanInstanceID *uuid.UUID
 	FoodLogID          *uuid.UUID
 }
@@ -147,6 +178,26 @@ type User struct {
 	Name           string
 	Email          string
 	HashedPassword string
+}
+
+type UserMealPlanner struct {
+	ID                 uuid.UUID
+	Name               string
+	Date               pgtype.Date
+	Category           int
+	Fats               decimal.Decimal
+	Carbohydrates      decimal.Decimal
+	Protein            decimal.Decimal
+	Calories           decimal.Decimal
+	UnitType           bool
+	Brand              *string
+	IngredientID       *uuid.UUID
+	Amount             decimal.Decimal
+	ServingsName       string
+	ServingsAmount     decimal.Decimal
+	UserID             uuid.UUID
+	MealPlanInstanceID *uuid.UUID
+	FoodLogID          *uuid.UUID
 }
 
 type VFood struct {
