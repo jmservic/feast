@@ -24,4 +24,5 @@ type MealPlannerItem struct {
 	UserId             uuid.UUID       `json:"user_id"`
 	MealPlanInstanceId uuid.UUID       `json:"meal_plan_instance_id"`
 	FoodLogId          uuid.UUID       `json:"food_log_id"`
+	HouseholdId        uuid.UUID       `json:"household_id"`
 }
