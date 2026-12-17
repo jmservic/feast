@@ -54,25 +54,65 @@ func (cfg apiConfig) handlerGetMealPlannerItem(w http.ResponseWriter, r *http.Re
 		foodLogId = *storedMealPlannerItem.FoodLogID
 	}
 
-	respondWithJSON(w, http.StatusOK, dto.MealPlannerItem{
-		Id:                 storedMealPlannerItem.ID,
-		Date:               storedMealPlannerItem.Date.Time,
-		Category:           dto.Category(storedMealPlannerItem.Category),
-		Name:               storedMealPlannerItem.Name,
-		Fats:               storedMealPlannerItem.Fats,
-		Carbohydrates:      storedMealPlannerItem.Carbohydrates,
-		Protein:            storedMealPlannerItem.Protein,
-		Calories:           storedMealPlannerItem.Calories,
-		Brand:              brand,
-		UnitType:           dto.Measurement(storedMealPlannerItem.UnitType),
-		Amount:             storedMealPlannerItem.Amount,
-		ServingsName:       storedMealPlannerItem.ServingsName,
-		ServingsAmount:     storedMealPlannerItem.ServingsAmount,
-		UserId:             userId,
-		MealPlanInstanceId: mealPlanInstanceId,
-		FoodLogId:          foodLogId,
-	})
+	var mealPlannerItem dto.MealPlannerItem
 
+	switch storedMealPlannerItem.Kind {
+	case "user":
+		mealPlannerItem = dto.UserMealPlannerItem{
+			Id:                 storedMealPlannerItem.ID,
+			Date:               storedMealPlannerItem.Date.Time,
+			Category:           dto.Category(storedMealPlannerItem.Category),
+			Name:               storedMealPlannerItem.Name,
+			Fats:               storedMealPlannerItem.Fats,
+			Carbohydrates:      storedMealPlannerItem.Carbohydrates,
+			Protein:            storedMealPlannerItem.Protein,
+			Calories:           storedMealPlannerItem.Calories,
+			Brand:              brand,
+			UnitType:           dto.Measurement(storedMealPlannerItem.UnitType),
+			Amount:             storedMealPlannerItem.Amount,
+			ServingsName:       storedMealPlannerItem.ServingsName,
+			ServingsAmount:     storedMealPlannerItem.ServingsAmount,
+			UserId:             userId,
+			Kind:               storedMealPlannerItem.Kind,
+			MealPlanInstanceId: mealPlanInstanceId,
+			FoodLogId:          foodLogId,
+		}
+	case "household":
+		if storedMealPlannerItem.HouseholdMemberID == nil || storedMealPlannerItem.HouseholdID == nil || storedMealPlannerItem.HouseholdAmount.IsZero() {
+			respondWithError(w, http.StatusInternalServerError, constants.InvalidHouseholdMealPlannerItem, nil)
+		}
+		mealPlannerItem = dto.HouseholdMealPlannerItem{
+			Id:             storedMealPlannerItem.ID,
+			Date:           storedMealPlannerItem.Date.Time,
+			Category:       dto.Category(storedMealPlannerItem.Category),
+			Name:           storedMealPlannerItem.Name,
+			Fats:           storedMealPlannerItem.Fats,
+			Carbohydrates:  storedMealPlannerItem.Carbohydrates,
+			Protein:        storedMealPlannerItem.Protein,
+			Calories:       storedMealPlannerItem.Calories,
+			Brand:          brand,
+			UnitType:       dto.Measurement(storedMealPlannerItem.UnitType),
+			Amount:         storedMealPlannerItem.Amount,
+			ServingsName:   storedMealPlannerItem.ServingsName,
+			ServingsAmount: storedMealPlannerItem.ServingsAmount,
+			UserId:         userId,
+			HouseholdId:    *storedMealPlannerItem.HouseholdMemberID,
+			HouseholdMembers: []dto.HouseholdMemberAmount{
+				{
+					Id:     *storedMealPlannerItem.HouseholdMemberID,
+					Amount: storedMealPlannerItem.HouseholdAmount,
+				},
+			},
+			Kind:               storedMealPlannerItem.Kind,
+			MealPlanInstanceId: mealPlanInstanceId,
+			FoodLogId:          foodLogId,
+		}
+	default:
+		respondWithError(w, http.StatusInternalServerError, constants.UnknownMealPlannerTypeErrStr, nil)
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, mealPlannerItem)
 }
 
 func (cfg apiConfig) handlerGetMealPlannerItems(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
@@ -128,31 +168,71 @@ func (cfg apiConfig) handlerGetMealPlannerItems(w http.ResponseWriter, r *http.R
 		if storedMealPlannerItem.FoodLogID != nil {
 			foodLogId = *storedMealPlannerItem.FoodLogID
 		}
-		temp := dto.MealPlannerItem{
-			Id:                 storedMealPlannerItem.ID,
-			Date:               storedMealPlannerItem.Date.Time,
-			Category:           dto.Category(storedMealPlannerItem.Category),
-			Name:               storedMealPlannerItem.Name,
-			Fats:               storedMealPlannerItem.Fats,
-			Carbohydrates:      storedMealPlannerItem.Carbohydrates,
-			Protein:            storedMealPlannerItem.Protein,
-			Calories:           storedMealPlannerItem.Calories,
-			Brand:              brand,
-			UnitType:           dto.Measurement(storedMealPlannerItem.UnitType),
-			Amount:             storedMealPlannerItem.Amount,
-			ServingsName:       storedMealPlannerItem.ServingsName,
-			ServingsAmount:     storedMealPlannerItem.ServingsAmount,
-			UserId:             userId,
-			MealPlanInstanceId: mealPlanInstanceId,
-			FoodLogId:          foodLogId,
+
+		var temp dto.MealPlannerItem
+		switch storedMealPlannerItem.Kind {
+		case "user":
+			temp = dto.UserMealPlannerItem{
+				Id:                 storedMealPlannerItem.ID,
+				Date:               storedMealPlannerItem.Date.Time,
+				Category:           dto.Category(storedMealPlannerItem.Category),
+				Name:               storedMealPlannerItem.Name,
+				Fats:               storedMealPlannerItem.Fats,
+				Carbohydrates:      storedMealPlannerItem.Carbohydrates,
+				Protein:            storedMealPlannerItem.Protein,
+				Calories:           storedMealPlannerItem.Calories,
+				Brand:              brand,
+				UnitType:           dto.Measurement(storedMealPlannerItem.UnitType),
+				Amount:             storedMealPlannerItem.Amount,
+				ServingsName:       storedMealPlannerItem.ServingsName,
+				ServingsAmount:     storedMealPlannerItem.ServingsAmount,
+				UserId:             userId,
+				Kind:               storedMealPlannerItem.Kind,
+				MealPlanInstanceId: mealPlanInstanceId,
+				FoodLogId:          foodLogId,
+			}
+		case "household":
+			if storedMealPlannerItem.HouseholdMemberID == nil || storedMealPlannerItem.HouseholdID == nil || storedMealPlannerItem.HouseholdAmount.IsZero() {
+				respondWithError(w, http.StatusInternalServerError, constants.InvalidHouseholdMealPlannerItem, nil)
+			}
+			temp = dto.HouseholdMealPlannerItem{
+				Id:             storedMealPlannerItem.ID,
+				Date:           storedMealPlannerItem.Date.Time,
+				Category:       dto.Category(storedMealPlannerItem.Category),
+				Name:           storedMealPlannerItem.Name,
+				Fats:           storedMealPlannerItem.Fats,
+				Carbohydrates:  storedMealPlannerItem.Carbohydrates,
+				Protein:        storedMealPlannerItem.Protein,
+				Calories:       storedMealPlannerItem.Calories,
+				Brand:          brand,
+				UnitType:       dto.Measurement(storedMealPlannerItem.UnitType),
+				Amount:         storedMealPlannerItem.Amount,
+				ServingsName:   storedMealPlannerItem.ServingsName,
+				ServingsAmount: storedMealPlannerItem.ServingsAmount,
+				UserId:         userId,
+				HouseholdId:    *storedMealPlannerItem.HouseholdMemberID,
+				HouseholdMembers: []dto.HouseholdMemberAmount{
+					{
+						Id:     *storedMealPlannerItem.HouseholdMemberID,
+						Amount: storedMealPlannerItem.HouseholdAmount,
+					},
+				},
+				Kind:               storedMealPlannerItem.Kind,
+				MealPlanInstanceId: mealPlanInstanceId,
+				FoodLogId:          foodLogId,
+			}
+		default:
+			respondWithError(w, http.StatusInternalServerError, constants.UnknownMealPlannerTypeErrStr, nil)
+			return
 		}
+
 		mealPlannerItems = append(mealPlannerItems, temp)
 	}
 
 	respondWithJSON(w, http.StatusOK, mealPlannerItems)
 }
 
-func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+func (cfg apiConfig) handlerCreateUserMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
 	itemType := strings.ToLower(r.FormValue("item_type"))
 	var (
 		rtnStruct    any
@@ -170,9 +250,9 @@ func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http
 	queries := cfg.db.WithTx(tx)
 	switch itemType {
 	case "meal_plan":
-		rtnStruct, responseCode, errString, err = CreateIngredientMealPlannerItem(r, userId, queries)
+		rtnStruct, responseCode, errString, err = CreateIngredientUserMealPlannerItem(r, userId, queries)
 	case "ingredient":
-		rtnStruct, responseCode, errString, err = CreateMealPlanMealPlannerItem(r, userId, queries)
+		rtnStruct, responseCode, errString, err = CreateMealPlanUserMealPlannerItem(r, userId, queries)
 	default:
 
 	}
@@ -186,7 +266,7 @@ func (cfg apiConfig) handlerCreateMealPlannerItem(w http.ResponseWriter, r *http
 	respondWithJSON(w, http.StatusCreated, rtnStruct)
 }
 
-func CreateIngredientMealPlannerItem(r *http.Request, userId uuid.UUID, db *database.Queries) (dto.MealPlannerItem, int, string, error) {
+func CreateIngredientUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *database.Queries) (dto.MealPlannerItem, int, string, error) {
 	itemInfo := struct {
 		Id               uuid.UUID       `json:"id"`
 		Date             time.Time       `json:"date"`
@@ -198,26 +278,26 @@ func CreateIngredientMealPlannerItem(r *http.Request, userId uuid.UUID, db *data
 
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(&itemInfo); err != nil {
-		return dto.MealPlannerItem{}, http.StatusInternalServerError, constants.JsonDecodeErrStr, err
+		return nil, http.StatusInternalServerError, constants.JsonDecodeErrStr, err
 	}
 
 	if !itemInfo.Amount.IsPositive() || itemInfo.AmountInServings.IsNegative() {
-		return dto.MealPlannerItem{}, http.StatusBadRequest, constants.InvalidAmountErrStr, errors.New(constants.InvalidAmountErrStr)
+		return nil, http.StatusBadRequest, constants.InvalidAmountErrStr, errors.New(constants.InvalidAmountErrStr)
 	}
 
 	if itemInfo.ServingsName == "" {
-		return dto.MealPlannerItem{}, http.StatusBadRequest, constants.InvalidServingsErrStr, errors.New(constants.InvalidServingsErrStr)
+		return nil, http.StatusBadRequest, constants.InvalidServingsErrStr, errors.New(constants.InvalidServingsErrStr)
 	}
 
 	ingredient, err := db.GetIngredientById(r.Context(), itemInfo.Id)
 	if err != nil {
-		return dto.MealPlannerItem{}, mapDbErrorToHttpStatusCode(err), constants.GetIngredientErrStr, err
+		return nil, mapDbErrorToHttpStatusCode(err), constants.GetIngredientErrStr, err
 	}
 
 	date := pgtype.Date{}
 	err = date.Scan(itemInfo.Date)
 	if err != nil {
-		return dto.MealPlannerItem{}, http.StatusBadRequest, constants.ConvertTimeToDbDateErrStr, err
+		return nil, http.StatusBadRequest, constants.ConvertTimeToDbDateErrStr, err
 	}
 
 	storedMealPlannerItem, err := db.CreateUserMealPlannerItem(r.Context(), database.CreateUserMealPlannerItemParams{
@@ -238,7 +318,7 @@ func CreateIngredientMealPlannerItem(r *http.Request, userId uuid.UUID, db *data
 	})
 
 	if err != nil {
-		return dto.MealPlannerItem{}, mapDbErrorToHttpStatusCode(err), constants.MealPlannerItemCreationErrStr, err
+		return nil, mapDbErrorToHttpStatusCode(err), constants.MealPlannerItemCreationErrStr, err
 	}
 
 	var brand string
@@ -246,7 +326,7 @@ func CreateIngredientMealPlannerItem(r *http.Request, userId uuid.UUID, db *data
 		brand = *storedMealPlannerItem.Brand
 	}
 
-	return dto.MealPlannerItem{
+	return dto.UserMealPlannerItem{
 		Id:             storedMealPlannerItem.ID,
 		Date:           storedMealPlannerItem.Date.Time,
 		Category:       dto.Category(storedMealPlannerItem.Category),
@@ -261,10 +341,11 @@ func CreateIngredientMealPlannerItem(r *http.Request, userId uuid.UUID, db *data
 		ServingsName:   storedMealPlannerItem.ServingsName,
 		ServingsAmount: storedMealPlannerItem.ServingsAmount,
 		UserId:         userId,
+		Kind:           "user",
 	}, http.StatusCreated, "", nil
 }
 
-func CreateMealPlanMealPlannerItem(r *http.Request, userId uuid.UUID, db *database.Queries) ([]dto.MealPlannerItem, int, string, error) {
+func CreateMealPlanUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *database.Queries) ([]dto.MealPlannerItem, int, string, error) {
 	mealPlanInfo := struct {
 		Id        uuid.UUID `json:"id"`
 		StartDate time.Time `json:"start_date"`
@@ -326,7 +407,7 @@ func CreateMealPlanMealPlannerItem(r *http.Request, userId uuid.UUID, db *databa
 			brand = *storedMealPlannerItem.Brand
 		}
 
-		mealPlannerItems = append(mealPlannerItems, dto.MealPlannerItem{
+		mealPlannerItems = append(mealPlannerItems, dto.UserMealPlannerItem{
 			Id:                 storedMealPlannerItem.ID,
 			Date:               storedMealPlannerItem.Date.Time,
 			Category:           dto.Category(storedMealPlannerItem.Category),
@@ -342,13 +423,14 @@ func CreateMealPlanMealPlannerItem(r *http.Request, userId uuid.UUID, db *databa
 			ServingsAmount:     storedMealPlannerItem.ServingsAmount,
 			UserId:             userId,
 			MealPlanInstanceId: instanceId,
+			Kind:               "user",
 		})
 	}
 
 	return nil, http.StatusInternalServerError, "not implemented", errors.New("not implemented")
 }
 
-func (cfg apiConfig) handlerUpdateMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+func (cfg apiConfig) handlerUpdateUserMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
 	mealPlannerItemId, err := uuid.Parse(r.PathValue("meal_planner_item_id"))
 	if err != nil {
 		respondWithError(w, http.StatusBadRequest, constants.InvalidUUIDErrStr, err)
@@ -452,7 +534,7 @@ func (cfg apiConfig) handlerUpdateMealPlannerItem(w http.ResponseWriter, r *http
 		foodLogId = *storedMealPlannerItem.FoodLogID
 	}
 
-	respondWithJSON(w, http.StatusOK, dto.MealPlannerItem{
+	respondWithJSON(w, http.StatusOK, dto.UserMealPlannerItem{
 		Id:                 updatedMealPlannerItem.ID,
 		Date:               updatedMealPlannerItem.Date.Time,
 		Category:           dto.Category(updatedMealPlannerItem.Category),
@@ -472,7 +554,7 @@ func (cfg apiConfig) handlerUpdateMealPlannerItem(w http.ResponseWriter, r *http
 	})
 }
 
-func (cfg apiConfig) handlerDeleteMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
+func (cfg apiConfig) handlerDeleteUserMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
 	mealPlannerItemId, err := uuid.Parse(r.PathValue("meal_planner_item_id"))
 	if err != nil {
 		respondWithError(w, http.StatusBadRequest, constants.InvalidUUIDErrStr, err)

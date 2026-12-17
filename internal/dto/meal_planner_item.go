@@ -6,7 +6,10 @@ import (
 	"time"
 )
 
-type MealPlannerItem struct {
+type MealPlannerItem interface {
+}
+
+type UserMealPlannerItem struct {
 	Id                 uuid.UUID       `json:"id"`
 	Name               string          `json:"name"`
 	Date               time.Time       `json:"date"`
@@ -22,7 +25,35 @@ type MealPlannerItem struct {
 	ServingsName       string          `json:"servings_name"`
 	ServingsAmount     decimal.Decimal `json:"servings_amount"`
 	UserId             uuid.UUID       `json:"user_id"`
+	Kind               string          `json:"kind"`
 	MealPlanInstanceId uuid.UUID       `json:"meal_plan_instance_id"`
 	FoodLogId          uuid.UUID       `json:"food_log_id"`
-	HouseholdId        uuid.UUID       `json:"household_id"`
+}
+
+type HouseholdMealPlannerItem struct {
+	Id                 uuid.UUID               `json:"id"`
+	Name               string                  `json:"name"`
+	Date               time.Time               `json:"date"`
+	Category           Category                `json:"category"`
+	Fats               decimal.Decimal         `json:"fats"`
+	Carbohydrates      decimal.Decimal         `json:"carbohydrates"`
+	Protein            decimal.Decimal         `json:"protein"`
+	Calories           decimal.Decimal         `json:"calories"`
+	UnitType           Measurement             `json:"unit_type"`
+	Brand              string                  `json:"brand"`
+	IngredientId       uuid.UUID               `json:"ingredient_id"`
+	Amount             decimal.Decimal         `json:"amount"`
+	ServingsName       string                  `json:"servings_name"`
+	ServingsAmount     decimal.Decimal         `json:"servings_amount"`
+	UserId             uuid.UUID               `json:"user_id"`
+	HouseholdId        uuid.UUID               `json:"household_id"`
+	HouseholdMembers   []HouseholdMemberAmount `json:"members"`
+	Kind               string                  `json:"kind"`
+	MealPlanInstanceId uuid.UUID               `json:"meal_plan_instance_id"`
+	FoodLogId          uuid.UUID               `json:"food_log_id"`
+}
+
+type HouseholdMemberAmount struct {
+	Id     uuid.UUID       `json:"id"`
+	Amount decimal.Decimal `json:"amount"`
 }

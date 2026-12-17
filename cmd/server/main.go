@@ -148,9 +148,9 @@ func main() {
 	// Meal Planner
 	handler.Handle("GET /api/meal_planners", cfg.middlewareAuthentication(cfg.handlerGetMealPlannerItems))
 	handler.Handle("GET /api/meal_planners/{meal_planner_item_id}", cfg.middlewareAuthentication(cfg.handlerGetMealPlannerItem))
-	handler.Handle("POST /api/meal_planners", cfg.middlewareAuthentication(cfg.handlerCreateMealPlannerItem))
-	handler.Handle("PATCH /api/meal_planners/{meal_planner_item_id}", cfg.middlewareAuthentication(cfg.handlerUpdateMealPlannerItem))
-	handler.Handle("DELETE /api/meal_planners/{meal_planner_item_id}", cfg.middlewareAuthentication(cfg.handlerDeleteMealPlannerItem))
+	handler.Handle("POST /api/meal_planners", cfg.middlewareAuthentication(cfg.handlerCreateUserMealPlannerItem))
+	handler.Handle("PATCH /api/meal_planners/{meal_planner_item_id}", cfg.middlewareAuthentication(cfg.handlerUpdateUserMealPlannerItem))
+	handler.Handle("DELETE /api/meal_planners/{meal_planner_item_id}", cfg.middlewareAuthentication(cfg.handlerDeleteUserMealPlannerItem))
 
 	// Admin
 	handler.HandleFunc("POST /admin/reset", cfg.handlerReset)

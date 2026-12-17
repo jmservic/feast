@@ -49,6 +49,7 @@ const (
 	InvalidProteinErrStr                         string = "protein value cannot be negative"
 	InvalidAmountErrStr                          string = "amount value must be greater than zero"
 	InvalidCredentialsErrStr                     string = "invalid credentials" // #nosec G101
+	InvalidHouseholdMealPlannerItem              string = "Invalid household id, household member id, or household amount on a household meal planner item"
 	InvalidMultipleServingsErrStr                string = "servings amount must be greater than zero for multiple servings"
 	InvalidServingsErrStr                        string = "servings amount cannot be negative"
 	InvalidServingsNameErrStr                    string = "servings name cannot be empty"
@@ -75,6 +76,7 @@ const (
 	RefreshTokenRevokeErrStr                     string = "error revoking refresh token"
 	RefreshTokenStorageErrStr                    string = "error storing a refresh token"
 	ServingsCreationErrStr                       string = "error creating list of servings for an ingredient"
+	UnknownMealPlannerTypeErrStr                 string = "received an unknown kind of meal planner item"
 	UserCreationErrStr                           string = "error creating a new user"
 	UserIdRetrievalErrStr                        string = "error getting user id"
 	UserUpdateErrStr                             string = "error updating user information"

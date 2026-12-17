@@ -49,3 +49,19 @@ sql:
             go_type: 
               import: "github.com/jmservic/feast/internal/dto"
               type: "MealPlanItem"
+          - column: "meal_planner.household_id"
+            go_type: 
+              import: "github.com/google/uuid"
+              type: "UUID"
+              pointer: true
+          - column: "meal_planner.household_amount"
+            go_type: 
+              import: "github.com/shopspring/decimal"
+              type: "Decimal"
+          - column: "meal_planner.household_member_id"
+            go_type: 
+              import: "github.com/google/uuid"
+              type: "UUID"
+              pointer: true
+
+
