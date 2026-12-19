@@ -233,7 +233,7 @@ func (cfg apiConfig) handlerGetMealPlannerItems(w http.ResponseWriter, r *http.R
 }
 
 func (cfg apiConfig) handlerCreateUserMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {
-	itemType := strings.ToLower(r.FormValue("item_type"))
+	kind := strings.ToLower(r.FormValue("kind"))
 	var (
 		rtnStruct    any
 		responseCode int
@@ -248,13 +248,13 @@ func (cfg apiConfig) handlerCreateUserMealPlannerItem(w http.ResponseWriter, r *
 	defer tx.Rollback(r.Context())
 
 	queries := cfg.db.WithTx(tx)
-	switch itemType {
+	switch kind {
 	case "meal_plan":
 		rtnStruct, responseCode, errString, err = CreateIngredientUserMealPlannerItem(r, userId, queries)
 	case "ingredient":
 		rtnStruct, responseCode, errString, err = CreateMealPlanUserMealPlannerItem(r, userId, queries)
 	default:
-
+		respondWithError(w, http.StatusBadRequest, constants.InvalidMealPlannerItemKindErrStr, nil)
 	}
 
 	if err != nil {
@@ -268,7 +268,7 @@ func (cfg apiConfig) handlerCreateUserMealPlannerItem(w http.ResponseWriter, r *
 
 func CreateIngredientUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *database.Queries) (dto.MealPlannerItem, int, string, error) {
 	itemInfo := struct {
-		Id               uuid.UUID       `json:"id"`
+		IngredientId     uuid.UUID       `json:"ingredient_id"`
 		Date             time.Time       `json:"date"`
 		Category         dto.Category    `json:"category"`
 		Amount           decimal.Decimal `json:"amount"`
@@ -289,7 +289,7 @@ func CreateIngredientUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *
 		return nil, http.StatusBadRequest, constants.InvalidServingsErrStr, errors.New(constants.InvalidServingsErrStr)
 	}
 
-	ingredient, err := db.GetIngredientById(r.Context(), itemInfo.Id)
+	ingredient, err := db.GetIngredientById(r.Context(), itemInfo.IngredientId)
 	if err != nil {
 		return nil, mapDbErrorToHttpStatusCode(err), constants.GetIngredientErrStr, err
 	}
@@ -347,8 +347,8 @@ func CreateIngredientUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *
 
 func CreateMealPlanUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *database.Queries) ([]dto.MealPlannerItem, int, string, error) {
 	mealPlanInfo := struct {
-		Id        uuid.UUID `json:"id"`
-		StartDate time.Time `json:"start_date"`
+		MealPlanId uuid.UUID `json:"meal_plan_id"`
+		StartDate  time.Time `json:"start_date"`
 	}{}
 
 	decoder := json.NewDecoder(r.Body)
@@ -356,7 +356,7 @@ func CreateMealPlanUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *da
 		return nil, http.StatusInternalServerError, constants.JsonDecodeErrStr, err
 	}
 
-	storedMealPlan, err := db.GetMealPlanById(r.Context(), mealPlanInfo.Id)
+	storedMealPlan, err := db.GetMealPlanById(r.Context(), mealPlanInfo.MealPlanId)
 	if err != nil {
 		return nil, mapDbErrorToHttpStatusCode(err), constants.GetMealPlanErrStr, err
 	}
@@ -427,7 +427,7 @@ func CreateMealPlanUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *da
 		})
 	}
 
-	return nil, http.StatusInternalServerError, "not implemented", errors.New("not implemented")
+	return mealPlannerItems, http.StatusCreated, "", nil
 }
 
 func (cfg apiConfig) handlerUpdateUserMealPlannerItem(w http.ResponseWriter, r *http.Request, userId uuid.UUID) {

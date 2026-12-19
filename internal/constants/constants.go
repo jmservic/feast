@@ -50,6 +50,7 @@ const (
 	InvalidAmountErrStr                          string = "amount value must be greater than zero"
 	InvalidCredentialsErrStr                     string = "invalid credentials" // #nosec G101
 	InvalidHouseholdMealPlannerItem              string = "Invalid household id, household member id, or household amount on a household meal planner item"
+	InvalidMealPlannerItemKindErrStr             string = "invalid kind for meal planner item"
 	InvalidMultipleServingsErrStr                string = "servings amount must be greater than zero for multiple servings"
 	InvalidServingsErrStr                        string = "servings amount cannot be negative"
 	InvalidServingsNameErrStr                    string = "servings name cannot be empty"
