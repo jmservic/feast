@@ -58,36 +58,36 @@ type HouseholdMemberAmount struct {
 	Amount decimal.Decimal `json:"amount"`
 }
 
-type MealPlannerItemKind string
+type MealPlannerItemType string
 
 const (
-	IngredientKind MealPlannerItemKind = "ingredient"
-	MealPlanKind   MealPlannerItemKind = "meal_plan"
+	IngredientKind MealPlannerItemType = "ingredient"
+	MealPlanKind   MealPlannerItemType = "meal_plan"
 )
 
-type UserMealPlannerItemKeys string
+type MealPlannerItemKeys string
 
 const (
-	UserMealPlannerItemId                 UserMealPlannerItemKeys = "id"
-	UserMealPlannerItemName               UserMealPlannerItemKeys = "name"
-	UserMealPlannerItemDate               UserMealPlannerItemKeys = "date"
-	UserMealPlannerItemCategory           UserMealPlannerItemKeys = "category"
-	UserMealPlannerItemFats               UserMealPlannerItemKeys = "fats"
-	UserMealPlannerItemCarbohydrates      UserMealPlannerItemKeys = "carbohydrates"
-	UserMealPlannerItemProtein            UserMealPlannerItemKeys = "protein"
-	UserMealPlannerItemCalories           UserMealPlannerItemKeys = "calories"
-	UserMealPlannerItemUnitType           UserMealPlannerItemKeys = "unit_type"
-	UserMealPlannerItemBrand              UserMealPlannerItemKeys = "brand"
-	UserMealPlannerItemIngredientId       UserMealPlannerItemKeys = "ingredient_id"
-	UserMealPlannerItemAmount             UserMealPlannerItemKeys = "amount"
-	UserMealPlannerItemServingsName       UserMealPlannerItemKeys = "servings_name"
-	UserMealPlannerItemServingsAmount     UserMealPlannerItemKeys = "servings_amount"
-	UserMealPlannerItemUserId             UserMealPlannerItemKeys = "user_id"
-	UserMealPlannerItemKind               UserMealPlannerItemKeys = "kind"
-	UserMealPlannerItemMealPlanInstanceId UserMealPlannerItemKeys = "meal_plan_instance_id"
-	UserMealPlannerItemFoodLogId          UserMealPlannerItemKeys = "food_log_id"
-	UserMealPlannerItemMealPlanId         UserMealPlannerItemKeys = "meal_plan_id"
-	UserMealPlannerItemMealPlanStartDate  UserMealPlannerItemKeys = "start_date"
+	MealPlannerItemId                 MealPlannerItemKeys = "id"
+	MealPlannerItemName               MealPlannerItemKeys = "name"
+	MealPlannerItemDate               MealPlannerItemKeys = "date"
+	MealPlannerItemCategory           MealPlannerItemKeys = "category"
+	MealPlannerItemFats               MealPlannerItemKeys = "fats"
+	MealPlannerItemCarbohydrates      MealPlannerItemKeys = "carbohydrates"
+	MealPlannerItemProtein            MealPlannerItemKeys = "protein"
+	MealPlannerItemCalories           MealPlannerItemKeys = "calories"
+	MealPlannerItemUnitType           MealPlannerItemKeys = "unit_type"
+	MealPlannerItemBrand              MealPlannerItemKeys = "brand"
+	MealPlannerItemIngredientId       MealPlannerItemKeys = "ingredient_id"
+	MealPlannerItemAmount             MealPlannerItemKeys = "amount"
+	MealPlannerItemServingsName       MealPlannerItemKeys = "servings_name"
+	MealPlannerItemServingsAmount     MealPlannerItemKeys = "servings_amount"
+	MealPlannerItemUserId             MealPlannerItemKeys = "user_id"
+	MealPlannerItemKind               MealPlannerItemKeys = "kind"
+	MealPlannerItemMealPlanInstanceId MealPlannerItemKeys = "meal_plan_instance_id"
+	MealPlannerItemFoodLogId          MealPlannerItemKeys = "food_log_id"
+	MealPlannerItemMealPlanId         MealPlannerItemKeys = "meal_plan_id"
+	MealPlannerItemMealPlanStartDate  MealPlannerItemKeys = "start_date"
 )
 
 type HouseholdMealPlannerItemKeys string

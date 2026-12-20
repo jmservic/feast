@@ -127,36 +127,67 @@ func TestCreateUserMealPlannerItem(t *testing.T) {
 
 	testCases := []struct {
 		testName   string
-		kind       dto.MealPlannerItemKind
-		params     map[dto.UserMealPlannerItemKeys]any
+		kind       dto.MealPlannerItemType
+		params     map[dto.MealPlannerItemKeys]any
 		statusCode int
 	}{
 		{
 			testName: "successfully create Ingredient kind meal planner item",
 			kind:     dto.IngredientKind,
-			params: map[dto.UserMealPlannerItemKeys]any{
-				dto.UserMealPlannerItemIngredientId:   ingredient.Id,
-				dto.UserMealPlannerItemDate:           time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-				dto.UserMealPlannerItemCategory:       dto.Lunch,
-				dto.UserMealPlannerItemAmount:         decimal.NewFromInt(2),
-				dto.UserMealPlannerItemServingsName:   ingredient.Servings[0].Name,
-				dto.UserMealPlannerItemServingsAmount: ingredient.Servings[0].Amount,
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemIngredientId:   ingredient.Id,
+				dto.MealPlannerItemDate:           time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+				dto.MealPlannerItemCategory:       dto.Lunch,
+				dto.MealPlannerItemAmount:         decimal.NewFromInt(2),
+				dto.MealPlannerItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlannerItemServingsAmount: ingredient.Servings[0].Amount,
 			},
 			statusCode: http.StatusCreated,
 		},
 		{
 			testName: "successfully create meal plan kind meal planner item",
 			kind:     dto.MealPlanKind,
-			params: map[dto.UserMealPlannerItemKeys]any{
-				dto.UserMealPlannerItemMealPlanId:        mealPlan.Id,
-				dto.UserMealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemMealPlanId:        mealPlan.Id,
+				dto.MealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
 			},
 			statusCode: http.StatusCreated,
+		},
+		{
+			testName: "returns bad request when creating an ingredient meal planner item with zero amount",
+		},
+		{
+			testName: "returns bad request when creating an ingredient meal planner item with negative amount",
+		},
+		{
+			testName: "returns bad request when creating an ingredient meal planner item with negative amount in servings",
+		},
+		{
+			testName: "returns bad request when servings name is empty for ingredient meal planner item",
+		},
+		{
+			testName: "returns not found when trying to get non existent ingredient",
+		},
+		{
+			testName: "returns bad request when passing an invalid time for ingredient meal planner item",
+		},
+		{
+			testName: "returns not found whne trying to get a non existent meal plan",
+		},
+		{
+			testName: "returns forbidden when trying to use another user's meal plan",
+		},
+		{
+			testName: "returns bad request when passing an invalid time for meal plan meal planner item",
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.testName, func(t *testing.T) {
+			res := client.CreateMealPlannerItem(token, testCase.kind, testCase.params)
+			if res.StatusCode != testCase.statusCode {
+				t.Fatalf("Expected create meal planner item to return %d, received %d", testCase.statusCode, res.StatusCode)
+			}
 
 		})
 	}

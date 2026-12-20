@@ -11,6 +11,8 @@ const (
 	LoginPath                   = "/api/login"
 	MealPlansPath               = "/api/meal_plans"
 	MealPlansIdPath             = MealPlansPath + "/%v"
+	MealPlannersPath            = "/api/meal_planners"
+	MealPlannersIdPath          = MealPlannersPath + "/%v"
 	RefreshPath                 = "/api/refresh"
 	HouseholdMembersPath        = "/api/members"
 	HouseholdIdMembersPath      = HouseholdsPath + "/%v/members"
