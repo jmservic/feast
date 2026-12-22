@@ -30,6 +30,16 @@ type UserMealPlannerItem struct {
 	FoodLogId          uuid.UUID       `json:"food_log_id"`
 }
 
+func (mPI UserMealPlannerItem) Normalize() UserMealPlannerItem {
+	mPI.Fats = mPI.Fats.Normalize()
+	mPI.Carbohydrates = mPI.Carbohydrates.Normalize()
+	mPI.Protein = mPI.Protein.Normalize()
+	mPI.Calories = mPI.Calories.Normalize()
+	mPI.Amount = mPI.Amount.Normalize()
+	mPI.ServingsAmount = mPI.ServingsAmount.Normalize()
+	return mPI
+}
+
 type HouseholdMealPlannerItem struct {
 	Id                 uuid.UUID               `json:"id"`
 	Name               string                  `json:"name"`
@@ -82,6 +92,7 @@ const (
 	MealPlannerItemAmount             MealPlannerItemKeys = "amount"
 	MealPlannerItemServingsName       MealPlannerItemKeys = "servings_name"
 	MealPlannerItemServingsAmount     MealPlannerItemKeys = "servings_amount"
+	MealPlannerItemAmountInServings   MealPlannerItemKeys = "amount_in_servings"
 	MealPlannerItemUserId             MealPlannerItemKeys = "user_id"
 	MealPlannerItemKind               MealPlannerItemKeys = "kind"
 	MealPlannerItemMealPlanInstanceId MealPlannerItemKeys = "meal_plan_instance_id"

@@ -135,12 +135,12 @@ func TestCreateUserMealPlannerItem(t *testing.T) {
 			testName: "successfully create Ingredient kind meal planner item",
 			kind:     dto.IngredientKind,
 			params: map[dto.MealPlannerItemKeys]any{
-				dto.MealPlannerItemIngredientId:   ingredient.Id,
-				dto.MealPlannerItemDate:           time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-				dto.MealPlannerItemCategory:       dto.Lunch,
-				dto.MealPlannerItemAmount:         decimal.NewFromInt(2),
-				dto.MealPlannerItemServingsName:   ingredient.Servings[0].Name,
-				dto.MealPlannerItemServingsAmount: ingredient.Servings[0].Amount,
+				dto.MealPlannerItemIngredientId:     ingredient.Id,
+				dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+				dto.MealPlannerItemCategory:         dto.Lunch,
+				dto.MealPlannerItemAmount:           decimal.NewFromInt(2),
+				dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+				dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
 			},
 			statusCode: http.StatusCreated,
 		},
@@ -152,34 +152,34 @@ func TestCreateUserMealPlannerItem(t *testing.T) {
 				dto.MealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
 			},
 			statusCode: http.StatusCreated,
-		},
-		{
-			testName: "returns bad request when creating an ingredient meal planner item with zero amount",
-		},
-		{
-			testName: "returns bad request when creating an ingredient meal planner item with negative amount",
-		},
-		{
-			testName: "returns bad request when creating an ingredient meal planner item with negative amount in servings",
-		},
-		{
-			testName: "returns bad request when servings name is empty for ingredient meal planner item",
-		},
-		{
-			testName: "returns not found when trying to get non existent ingredient",
-		},
-		{
-			testName: "returns bad request when passing an invalid time for ingredient meal planner item",
-		},
-		{
-			testName: "returns not found whne trying to get a non existent meal plan",
-		},
-		{
-			testName: "returns forbidden when trying to use another user's meal plan",
-		},
-		{
-			testName: "returns bad request when passing an invalid time for meal plan meal planner item",
-		},
+		}, /*
+			{
+				testName: "returns bad request when creating an ingredient meal planner item with zero amount",
+			},
+			{
+				testName: "returns bad request when creating an ingredient meal planner item with negative amount",
+			},
+			{
+				testName: "returns bad request when creating an ingredient meal planner item with negative amount in servings",
+			},
+			{
+				testName: "returns bad request when servings name is empty for ingredient meal planner item",
+			},
+			{
+				testName: "returns not found when trying to get non existent ingredient",
+			},
+			{
+				testName: "returns bad request when passing an invalid time for ingredient meal planner item",
+			},
+			{
+				testName: "returns not found whne trying to get a non existent meal plan",
+			},
+			{
+				testName: "returns forbidden when trying to use another user's meal plan",
+			},
+			{
+				testName: "returns bad request when passing an invalid time for meal plan meal planner item",
+			},*/
 	}
 
 	for _, testCase := range testCases {
@@ -189,8 +189,96 @@ func TestCreateUserMealPlannerItem(t *testing.T) {
 				t.Fatalf("Expected create meal planner item to return %d, received %d", testCase.statusCode, res.StatusCode)
 			}
 
+			if testCase.statusCode == http.StatusCreated {
+				switch testCase.kind {
+				case dto.IngredientKind:
+					sut := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated).Normalize()
+					expected := CreateIngredientKindMealPlannerItem(sut.Id, loginResponse.Id, map[uuid.UUID]dto.IngredientResponse{ingredient.Id: ingredient}, testCase.params).Normalize()
+					assert.Equal(t, expected, sut)
+				case dto.MealPlanKind:
+					sut := helpers.GetResponseObject[[]dto.UserMealPlannerItem](t, res, http.StatusCreated)
+					for i, item := range sut {
+						item.Id = uuid.Nil
+						item = item.Normalize()
+						sut[i] = item
+					}
+					expected := CreateMealKindMealPlannerItems(mealPlan, sut[0].MealPlanInstanceId, map[uuid.UUID]dto.IngredientResponse{ingredient.Id: ingredient}, testCase.params)
+					assert.Equal(t, expected, sut)
+				}
+			}
+
 		})
 	}
+}
+
+func CreateIngredientKindMealPlannerItem(itemId, userId uuid.UUID, ingredients map[uuid.UUID]dto.IngredientResponse, params map[dto.MealPlannerItemKeys]any) dto.UserMealPlannerItem {
+	item := dto.UserMealPlannerItem{Id: itemId}
+	if amountVal, ok := params[dto.MealPlannerItemAmount]; ok {
+		amount := amountVal.(decimal.Decimal)
+		if ingId, ok := params[dto.MealPlannerItemIngredientId]; ok {
+			if ing, ok := ingredients[ingId.(uuid.UUID)]; ok {
+				item.Name = ing.Name
+				item.Fats = ing.Fats.Mul(amount).Normalize()
+				item.Carbohydrates = ing.Carbohydrates.Mul(amount).Normalize()
+				item.Protein = ing.Protein.Mul(amount).Normalize()
+				item.Calories = ing.Calories.Mul(amount).Normalize()
+				item.UnitType = ing.UnitType
+				item.Brand = ing.Brand
+				item.IngredientId = ing.Id
+			}
+		}
+		item.Amount = amount
+	}
+
+	if date, ok := params[dto.MealPlannerItemDate]; ok {
+		item.Date = date.(time.Time)
+	}
+
+	if category, ok := params[dto.MealPlannerItemCategory]; ok {
+		item.Category = category.(dto.Category)
+	}
+
+	if servingsName, ok := params[dto.MealPlannerItemServingsName]; ok {
+		item.ServingsName = servingsName.(string)
+	}
+
+	if servingsAmount, ok := params[dto.MealPlannerItemAmountInServings]; ok {
+		item.ServingsAmount = servingsAmount.(decimal.Decimal)
+	}
+
+	item.Kind = "user"
+	item.UserId = userId
+
+	return item
+}
+
+func CreateMealKindMealPlannerItems(mealPlan dto.MealPlan, instanceId uuid.UUID, ingredients map[uuid.UUID]dto.IngredientResponse, params map[dto.MealPlannerItemKeys]any) []dto.UserMealPlannerItem {
+	items := make([]dto.UserMealPlannerItem, 0, len(mealPlan.Items))
+	if startDateVal, ok := params[dto.MealPlannerItemMealPlanStartDate]; ok {
+		startDate := startDateVal.(time.Time)
+		for _, item := range mealPlan.Items {
+			items = append(items, dto.UserMealPlannerItem{
+				Id:                 uuid.Nil,
+				Name:               item.Name,
+				Date:               startDate.Add(time.Duration(item.Day*24) * time.Hour),
+				Category:           item.Category,
+				Fats:               item.Fats.Normalize(),
+				Carbohydrates:      item.Carbohydrates.Normalize(),
+				Protein:            item.Protein.Normalize(),
+				Calories:           item.Calories.Normalize(),
+				UnitType:           item.UnitType,
+				Brand:              item.Brand,
+				IngredientId:       item.IngredientId,
+				Amount:             item.Amount.Normalize(),
+				ServingsName:       item.ServingsName,
+				ServingsAmount:     item.ServingsAmount.Normalize(),
+				UserId:             mealPlan.UserId,
+				Kind:               "user",
+				MealPlanInstanceId: instanceId,
+			})
+		}
+	}
+	return items
 }
 
 func TestGetMealPlannerItem(t *testing.T) {

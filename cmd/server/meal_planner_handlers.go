@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	//	"fmt"
+	//"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -249,12 +249,13 @@ func (cfg apiConfig) handlerCreateUserMealPlannerItem(w http.ResponseWriter, r *
 
 	queries := cfg.db.WithTx(tx)
 	switch kind {
-	case "meal_plan":
-		rtnStruct, responseCode, errString, err = CreateIngredientUserMealPlannerItem(r, userId, queries)
 	case "ingredient":
+		rtnStruct, responseCode, errString, err = CreateIngredientUserMealPlannerItem(r, userId, queries)
+	case "meal_plan":
 		rtnStruct, responseCode, errString, err = CreateMealPlanUserMealPlannerItem(r, userId, queries)
 	default:
 		respondWithError(w, http.StatusBadRequest, constants.InvalidMealPlannerItemKindErrStr, nil)
+		return
 	}
 
 	if err != nil {
@@ -275,7 +276,6 @@ func CreateIngredientUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *
 		ServingsName     string          `json:"servings_name"`
 		AmountInServings decimal.Decimal `json:"amount_in_servings"`
 	}{}
-
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(&itemInfo); err != nil {
 		return nil, http.StatusInternalServerError, constants.JsonDecodeErrStr, err
@@ -336,6 +336,7 @@ func CreateIngredientUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *
 		Protein:        storedMealPlannerItem.Protein,
 		Calories:       storedMealPlannerItem.Calories,
 		Brand:          brand,
+		IngredientId:   *storedMealPlannerItem.IngredientID,
 		UnitType:       dto.Measurement(storedMealPlannerItem.UnitType),
 		Amount:         storedMealPlannerItem.Amount,
 		ServingsName:   storedMealPlannerItem.ServingsName,
@@ -417,6 +418,7 @@ func CreateMealPlanUserMealPlannerItem(r *http.Request, userId uuid.UUID, db *da
 			Protein:            storedMealPlannerItem.Protein,
 			Calories:           storedMealPlannerItem.Calories,
 			Brand:              brand,
+			IngredientId:       *storedMealPlannerItem.IngredientID,
 			UnitType:           dto.Measurement(storedMealPlannerItem.UnitType),
 			Amount:             storedMealPlannerItem.Amount,
 			ServingsName:       storedMealPlannerItem.ServingsName,
