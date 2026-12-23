@@ -152,34 +152,103 @@ func TestCreateUserMealPlannerItem(t *testing.T) {
 				dto.MealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
 			},
 			statusCode: http.StatusCreated,
-		}, /*
-			{
-				testName: "returns bad request when creating an ingredient meal planner item with zero amount",
+		},
+		{
+			testName: "returns bad request when creating an ingredient meal planner item with zero amount",
+			kind:     dto.IngredientKind,
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemIngredientId:     ingredient.Id,
+				dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+				dto.MealPlannerItemCategory:         dto.Lunch,
+				dto.MealPlannerItemAmount:           decimal.NewFromInt(0),
+				dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+				dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
 			},
-			{
-				testName: "returns bad request when creating an ingredient meal planner item with negative amount",
+			statusCode: http.StatusBadRequest,
+		},
+		{
+			testName: "returns bad request when creating an ingredient meal planner item with negative amount",
+			kind:     dto.IngredientKind,
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemIngredientId:     ingredient.Id,
+				dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+				dto.MealPlannerItemCategory:         dto.Lunch,
+				dto.MealPlannerItemAmount:           decimal.NewFromInt(-1),
+				dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+				dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
 			},
-			{
-				testName: "returns bad request when creating an ingredient meal planner item with negative amount in servings",
+			statusCode: http.StatusBadRequest,
+		},
+		{
+			testName: "returns bad request when creating an ingredient meal planner item with negative amount in servings",
+			kind:     dto.IngredientKind,
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemIngredientId:     ingredient.Id,
+				dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+				dto.MealPlannerItemCategory:         dto.Lunch,
+				dto.MealPlannerItemAmount:           decimal.NewFromInt(1),
+				dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+				dto.MealPlannerItemAmountInServings: decimal.NewFromInt(-1),
 			},
-			{
-				testName: "returns bad request when servings name is empty for ingredient meal planner item",
+			statusCode: http.StatusBadRequest,
+		},
+		{
+			testName: "returns bad request when servings name is empty for ingredient meal planner item",
+			kind:     dto.IngredientKind,
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemIngredientId:     ingredient.Id,
+				dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+				dto.MealPlannerItemCategory:         dto.Lunch,
+				dto.MealPlannerItemAmount:           decimal.NewFromInt(0),
+				dto.MealPlannerItemServingsName:     "",
+				dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
 			},
-			{
-				testName: "returns not found when trying to get non existent ingredient",
+			statusCode: http.StatusBadRequest,
+		},
+		{
+			testName: "returns not found when trying to get non existent ingredient",
+			kind:     dto.IngredientKind,
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemIngredientId:     uuid.New(),
+				dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+				dto.MealPlannerItemCategory:         dto.Lunch,
+				dto.MealPlannerItemAmount:           decimal.NewFromInt(2),
+				dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+				dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
 			},
-			{
-				testName: "returns bad request when passing an invalid time for ingredient meal planner item",
+			statusCode: http.StatusNotFound,
+		},
+		{
+			testName: "returns internal service error when passing an invalid time for ingredient meal planner item",
+			kind:     dto.IngredientKind,
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemIngredientId:     ingredient.Id,
+				dto.MealPlannerItemDate:             "bad VAlue",
+				dto.MealPlannerItemCategory:         dto.Lunch,
+				dto.MealPlannerItemAmount:           decimal.NewFromInt(2),
+				dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+				dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
 			},
-			{
-				testName: "returns not found whne trying to get a non existent meal plan",
+			statusCode: http.StatusInternalServerError,
+		},
+		{
+			testName: "returns not found whne trying to get a non existent meal plan",
+			kind:     dto.MealPlanKind,
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemMealPlanId:        uuid.New(),
+				dto.MealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
 			},
-			{
-				testName: "returns forbidden when trying to use another user's meal plan",
+			statusCode: http.StatusNotFound,
+		},
+		{
+			testName: "returns internal service error when passing an invalid time for meal plan meal planner item",
+			kind:     dto.MealPlanKind,
+			params: map[dto.MealPlannerItemKeys]any{
+				dto.MealPlannerItemMealPlanId:        mealPlan.Id,
+				dto.MealPlannerItemMealPlanStartDate: "bad VAlue",
 			},
-			{
-				testName: "returns bad request when passing an invalid time for meal plan meal planner item",
-			},*/
+			statusCode: http.StatusInternalServerError,
+		},
 	}
 
 	for _, testCase := range testCases {
