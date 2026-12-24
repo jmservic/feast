@@ -13,6 +13,76 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func CreateIngredientKindMealPlannerItem(itemId, userId uuid.UUID, ingredients map[uuid.UUID]dto.IngredientResponse, params map[dto.MealPlannerItemKeys]any) dto.UserMealPlannerItem {
+	item := dto.UserMealPlannerItem{Id: itemId}
+	if amountVal, ok := params[dto.MealPlannerItemAmount]; ok {
+		amount := amountVal.(decimal.Decimal)
+		if ingId, ok := params[dto.MealPlannerItemIngredientId]; ok {
+			if ing, ok := ingredients[ingId.(uuid.UUID)]; ok {
+				item.Name = ing.Name
+				item.Fats = ing.Fats.Mul(amount).Normalize()
+				item.Carbohydrates = ing.Carbohydrates.Mul(amount).Normalize()
+				item.Protein = ing.Protein.Mul(amount).Normalize()
+				item.Calories = ing.Calories.Mul(amount).Normalize()
+				item.UnitType = ing.UnitType
+				item.Brand = ing.Brand
+				item.IngredientId = ing.Id
+			}
+		}
+		item.Amount = amount
+	}
+
+	if date, ok := params[dto.MealPlannerItemDate]; ok {
+		item.Date = date.(time.Time)
+	}
+
+	if category, ok := params[dto.MealPlannerItemCategory]; ok {
+		item.Category = category.(dto.Category)
+	}
+
+	if servingsName, ok := params[dto.MealPlannerItemServingsName]; ok {
+		item.ServingsName = servingsName.(string)
+	}
+
+	if servingsAmount, ok := params[dto.MealPlannerItemAmountInServings]; ok {
+		item.ServingsAmount = servingsAmount.(decimal.Decimal)
+	}
+
+	item.Kind = "user"
+	item.UserId = userId
+
+	return item
+}
+
+func CreateMealKindMealPlannerItems(mealPlan dto.MealPlan, instanceId uuid.UUID, ingredients map[uuid.UUID]dto.IngredientResponse, params map[dto.MealPlannerItemKeys]any) []dto.UserMealPlannerItem {
+	items := make([]dto.UserMealPlannerItem, 0, len(mealPlan.Items))
+	if startDateVal, ok := params[dto.MealPlannerItemMealPlanStartDate]; ok {
+		startDate := startDateVal.(time.Time)
+		for _, item := range mealPlan.Items {
+			items = append(items, dto.UserMealPlannerItem{
+				Id:                 uuid.Nil,
+				Name:               item.Name,
+				Date:               startDate.Add(time.Duration(item.Day*24) * time.Hour),
+				Category:           item.Category,
+				Fats:               item.Fats.Normalize(),
+				Carbohydrates:      item.Carbohydrates.Normalize(),
+				Protein:            item.Protein.Normalize(),
+				Calories:           item.Calories.Normalize(),
+				UnitType:           item.UnitType,
+				Brand:              item.Brand,
+				IngredientId:       item.IngredientId,
+				Amount:             item.Amount.Normalize(),
+				ServingsName:       item.ServingsName,
+				ServingsAmount:     item.ServingsAmount.Normalize(),
+				UserId:             mealPlan.UserId,
+				Kind:               "user",
+				MealPlanInstanceId: instanceId,
+			})
+		}
+	}
+	return items
+}
+
 func TestCreateUserMealPlannerItem(t *testing.T) {
 	helpers.LoadDotEnv()
 
@@ -278,76 +348,6 @@ func TestCreateUserMealPlannerItem(t *testing.T) {
 
 		})
 	}
-}
-
-func CreateIngredientKindMealPlannerItem(itemId, userId uuid.UUID, ingredients map[uuid.UUID]dto.IngredientResponse, params map[dto.MealPlannerItemKeys]any) dto.UserMealPlannerItem {
-	item := dto.UserMealPlannerItem{Id: itemId}
-	if amountVal, ok := params[dto.MealPlannerItemAmount]; ok {
-		amount := amountVal.(decimal.Decimal)
-		if ingId, ok := params[dto.MealPlannerItemIngredientId]; ok {
-			if ing, ok := ingredients[ingId.(uuid.UUID)]; ok {
-				item.Name = ing.Name
-				item.Fats = ing.Fats.Mul(amount).Normalize()
-				item.Carbohydrates = ing.Carbohydrates.Mul(amount).Normalize()
-				item.Protein = ing.Protein.Mul(amount).Normalize()
-				item.Calories = ing.Calories.Mul(amount).Normalize()
-				item.UnitType = ing.UnitType
-				item.Brand = ing.Brand
-				item.IngredientId = ing.Id
-			}
-		}
-		item.Amount = amount
-	}
-
-	if date, ok := params[dto.MealPlannerItemDate]; ok {
-		item.Date = date.(time.Time)
-	}
-
-	if category, ok := params[dto.MealPlannerItemCategory]; ok {
-		item.Category = category.(dto.Category)
-	}
-
-	if servingsName, ok := params[dto.MealPlannerItemServingsName]; ok {
-		item.ServingsName = servingsName.(string)
-	}
-
-	if servingsAmount, ok := params[dto.MealPlannerItemAmountInServings]; ok {
-		item.ServingsAmount = servingsAmount.(decimal.Decimal)
-	}
-
-	item.Kind = "user"
-	item.UserId = userId
-
-	return item
-}
-
-func CreateMealKindMealPlannerItems(mealPlan dto.MealPlan, instanceId uuid.UUID, ingredients map[uuid.UUID]dto.IngredientResponse, params map[dto.MealPlannerItemKeys]any) []dto.UserMealPlannerItem {
-	items := make([]dto.UserMealPlannerItem, 0, len(mealPlan.Items))
-	if startDateVal, ok := params[dto.MealPlannerItemMealPlanStartDate]; ok {
-		startDate := startDateVal.(time.Time)
-		for _, item := range mealPlan.Items {
-			items = append(items, dto.UserMealPlannerItem{
-				Id:                 uuid.Nil,
-				Name:               item.Name,
-				Date:               startDate.Add(time.Duration(item.Day*24) * time.Hour),
-				Category:           item.Category,
-				Fats:               item.Fats.Normalize(),
-				Carbohydrates:      item.Carbohydrates.Normalize(),
-				Protein:            item.Protein.Normalize(),
-				Calories:           item.Calories.Normalize(),
-				UnitType:           item.UnitType,
-				Brand:              item.Brand,
-				IngredientId:       item.IngredientId,
-				Amount:             item.Amount.Normalize(),
-				ServingsName:       item.ServingsName,
-				ServingsAmount:     item.ServingsAmount.Normalize(),
-				UserId:             mealPlan.UserId,
-				Kind:               "user",
-				MealPlanInstanceId: instanceId,
-			})
-		}
-	}
-	return items
 }
 
 func TestGetMealPlannerItem(t *testing.T) {
