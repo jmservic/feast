@@ -58,6 +58,10 @@ func (cfg apiConfig) handlerGetMealPlannerItem(w http.ResponseWriter, r *http.Re
 
 	switch storedMealPlannerItem.Kind {
 	case "user":
+		ingredientId := uuid.Nil
+		if storedMealPlannerItem.IngredientID != nil {
+			ingredientId = *storedMealPlannerItem.IngredientID
+		}
 		mealPlannerItem = dto.UserMealPlannerItem{
 			Id:                 storedMealPlannerItem.ID,
 			Date:               storedMealPlannerItem.Date.Time,
@@ -67,6 +71,7 @@ func (cfg apiConfig) handlerGetMealPlannerItem(w http.ResponseWriter, r *http.Re
 			Carbohydrates:      storedMealPlannerItem.Carbohydrates,
 			Protein:            storedMealPlannerItem.Protein,
 			Calories:           storedMealPlannerItem.Calories,
+			IngredientId:       ingredientId,
 			Brand:              brand,
 			UnitType:           dto.Measurement(storedMealPlannerItem.UnitType),
 			Amount:             storedMealPlannerItem.Amount,
@@ -78,9 +83,15 @@ func (cfg apiConfig) handlerGetMealPlannerItem(w http.ResponseWriter, r *http.Re
 			FoodLogId:          foodLogId,
 		}
 	case "household":
-		if storedMealPlannerItem.HouseholdMemberID == nil || storedMealPlannerItem.HouseholdID == nil || storedMealPlannerItem.HouseholdAmount.IsZero() {
+		if storedMealPlannerItem.HouseholdMemberID == nil || storedMealPlannerItem.HouseholdID == nil || storedMealPlannerItem.HouseholdAmount == nil || storedMealPlannerItem.HouseholdAmount.IsZero() {
 			respondWithError(w, http.StatusInternalServerError, constants.InvalidHouseholdMealPlannerItem, nil)
 		}
+
+		ingredientId := uuid.Nil
+		if storedMealPlannerItem.IngredientID != nil {
+			ingredientId = *storedMealPlannerItem.IngredientID
+		}
+
 		mealPlannerItem = dto.HouseholdMealPlannerItem{
 			Id:             storedMealPlannerItem.ID,
 			Date:           storedMealPlannerItem.Date.Time,
@@ -90,6 +101,7 @@ func (cfg apiConfig) handlerGetMealPlannerItem(w http.ResponseWriter, r *http.Re
 			Carbohydrates:  storedMealPlannerItem.Carbohydrates,
 			Protein:        storedMealPlannerItem.Protein,
 			Calories:       storedMealPlannerItem.Calories,
+			IngredientId:   ingredientId,
 			Brand:          brand,
 			UnitType:       dto.Measurement(storedMealPlannerItem.UnitType),
 			Amount:         storedMealPlannerItem.Amount,
@@ -100,7 +112,7 @@ func (cfg apiConfig) handlerGetMealPlannerItem(w http.ResponseWriter, r *http.Re
 			HouseholdMembers: []dto.HouseholdMemberAmount{
 				{
 					Id:     *storedMealPlannerItem.HouseholdMemberID,
-					Amount: storedMealPlannerItem.HouseholdAmount,
+					Amount: *storedMealPlannerItem.HouseholdAmount,
 				},
 			},
 			Kind:               storedMealPlannerItem.Kind,
@@ -169,6 +181,11 @@ func (cfg apiConfig) handlerGetMealPlannerItems(w http.ResponseWriter, r *http.R
 			foodLogId = *storedMealPlannerItem.FoodLogID
 		}
 
+		ingredientId := uuid.Nil
+		if storedMealPlannerItem.IngredientID != nil {
+			ingredientId = *storedMealPlannerItem.IngredientID
+		}
+
 		var temp dto.MealPlannerItem
 		switch storedMealPlannerItem.Kind {
 		case "user":
@@ -181,6 +198,7 @@ func (cfg apiConfig) handlerGetMealPlannerItems(w http.ResponseWriter, r *http.R
 				Carbohydrates:      storedMealPlannerItem.Carbohydrates,
 				Protein:            storedMealPlannerItem.Protein,
 				Calories:           storedMealPlannerItem.Calories,
+				IngredientId:       ingredientId,
 				Brand:              brand,
 				UnitType:           dto.Measurement(storedMealPlannerItem.UnitType),
 				Amount:             storedMealPlannerItem.Amount,
@@ -192,7 +210,7 @@ func (cfg apiConfig) handlerGetMealPlannerItems(w http.ResponseWriter, r *http.R
 				FoodLogId:          foodLogId,
 			}
 		case "household":
-			if storedMealPlannerItem.HouseholdMemberID == nil || storedMealPlannerItem.HouseholdID == nil || storedMealPlannerItem.HouseholdAmount.IsZero() {
+			if storedMealPlannerItem.HouseholdMemberID == nil || storedMealPlannerItem.HouseholdID == nil || storedMealPlannerItem.HouseholdAmount == nil || storedMealPlannerItem.HouseholdAmount.IsZero() {
 				respondWithError(w, http.StatusInternalServerError, constants.InvalidHouseholdMealPlannerItem, nil)
 			}
 			temp = dto.HouseholdMealPlannerItem{
@@ -204,6 +222,7 @@ func (cfg apiConfig) handlerGetMealPlannerItems(w http.ResponseWriter, r *http.R
 				Carbohydrates:  storedMealPlannerItem.Carbohydrates,
 				Protein:        storedMealPlannerItem.Protein,
 				Calories:       storedMealPlannerItem.Calories,
+				IngredientId:   ingredientId,
 				Brand:          brand,
 				UnitType:       dto.Measurement(storedMealPlannerItem.UnitType),
 				Amount:         storedMealPlannerItem.Amount,
@@ -214,7 +233,7 @@ func (cfg apiConfig) handlerGetMealPlannerItems(w http.ResponseWriter, r *http.R
 				HouseholdMembers: []dto.HouseholdMemberAmount{
 					{
 						Id:     *storedMealPlannerItem.HouseholdMemberID,
-						Amount: storedMealPlannerItem.HouseholdAmount,
+						Amount: *storedMealPlannerItem.HouseholdAmount,
 					},
 				},
 				Kind:               storedMealPlannerItem.Kind,

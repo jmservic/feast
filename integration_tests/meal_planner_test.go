@@ -386,11 +386,424 @@ func TestGetMealPlannerItem(t *testing.T) {
 	res.Body.Close()
 
 	res = client.LoginUser(otherUser.email, otherUser.password)
-	otherUserLoginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, htt.StatusOK)
+	otherUserLoginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+
+	res = client.CreateIngredient(token, map[dto.IngredientKeys]any{
+		dto.IngredientName:     "Simple Italian Chicken",
+		dto.IngredientProtein:  45.1,
+		dto.IngredientFats:     13,
+		dto.IngredientCarbs:    8.9,
+		dto.IngredientCalories: 345,
+		dto.IngredientBrand:    "Service Fam",
+		dto.IngredientAmount:   1,
+		dto.IngredientUnitType: dto.Weight,
+		dto.IngredientServings: []dto.ServingInfo{
+			{
+				Name:   "Servings",
+				Amount: decimal.NewFromInt(128),
+			},
+		}})
+	ingredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
+
+	res = client.CreateIngredient(otherUserLoginResponse.Token, map[dto.IngredientKeys]any{
+		dto.IngredientName:     "Organic Whole Milk",
+		dto.IngredientProtein:  8,
+		dto.IngredientFats:     0.5,
+		dto.IngredientCarbs:    13,
+		dto.IngredientCalories: 160,
+		dto.IngredientBrand:    "Horizon Organic",
+		dto.IngredientAmount:   240,
+		dto.IngredientUnitType: dto.Volume,
+		dto.IngredientServings: []dto.ServingInfo{
+			{
+				Name:   "Cups",
+				Amount: decimal.NewFromInt(240),
+			},
+			{
+				Name:   "1/4 Cups",
+				Amount: decimal.NewFromInt(60),
+			},
+			{
+				Name:   "1/2 Cups",
+				Amount: decimal.NewFromInt(120),
+			},
+			{
+				Name:   "2 Cups",
+				Amount: decimal.NewFromInt(240),
+			},
+		},
+	})
+
+	otherUserIngredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
+	res = client.CreateMealPlan(token, map[dto.MealPlanKeys]any{
+		dto.MealPlanName:        "Chicken Meal Everyday..",
+		dto.MealPlanDescription: "Every meal... is Italian chicken",
+		dto.MealPlanItems: []map[dto.MealPlanItemKeys]any{
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Breakfast,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Lunch,
+				dto.MealPlanItemAmount:         2,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Dinner,
+				dto.MealPlanItemAmount:         3,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Snacks,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            2,
+				dto.MealPlanItemCategory:       dto.Breakfast,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            3,
+				dto.MealPlanItemCategory:       dto.Lunch,
+				dto.MealPlanItemAmount:         2,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            4,
+				dto.MealPlanItemCategory:       dto.Dinner,
+				dto.MealPlanItemAmount:         3,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            6,
+				dto.MealPlanItemCategory:       dto.Snacks,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+		},
+	})
+	mealPlan := helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(token, dto.IngredientKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemIngredientId:     ingredient.Id,
+		dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+		dto.MealPlannerItemCategory:         dto.Lunch,
+		dto.MealPlannerItemAmount:           decimal.NewFromInt(2),
+		dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+		dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
+	})
+
+	userIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(otherUserLoginResponse.Token, dto.IngredientKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemIngredientId:   otherUserIngredient.Id,
+		dto.MealPlannerItemDate:           time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
+		dto.MealPlannerItemCategory:       dto.Dinner,
+		dto.MealPlannerItemAmount:         decimal.NewFromInt(5),
+		dto.MealPlannerItemServingsName:   otherUserIngredient.Servings[0].Name,
+		dto.MealPlannerItemServingsAmount: otherUserIngredient.Servings[0].Amount,
+	})
+
+	otherUserIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(token, dto.MealPlanKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemMealPlanId:        mealPlan.Id,
+		dto.MealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 27, 0, 0, 0, 0, time.UTC),
+	})
+	userMealPlanMealPlannerItems := helpers.GetResponseObject[[]dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	testCases := []struct {
+		testName, token string
+		itemId          uuid.UUID
+		expected        dto.UserMealPlannerItem
+		statusCode      int
+	}{
+		{
+			testName:   "Successfully retrieves an ingredient kind meal planner item",
+			itemId:     userIngredientMealPlannerItem.Id,
+			expected:   userIngredientMealPlannerItem.Normalize(),
+			statusCode: http.StatusOK,
+			token:      token,
+		},
+		{
+			testName:   "Successfully retrieves an meal plan kind of meal planner item",
+			itemId:     userMealPlanMealPlannerItems[0].Id,
+			expected:   userMealPlanMealPlannerItems[0].Normalize(),
+			statusCode: http.StatusOK,
+			token:      token,
+		},
+		{
+			testName:   "Fails to retrieve a meal planner item for another user",
+			itemId:     otherUserIngredientMealPlannerItem.Id,
+			statusCode: http.StatusForbidden,
+			token:      token,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.testName, func(t *testing.T) {
+			res := client.GetMealPlannerItem(testCase.token, testCase.itemId)
+			if res.StatusCode != testCase.statusCode {
+				res.Body.Close()
+				t.Fatalf("Expected get meal planner item to return %d, received %d", testCase.statusCode, res.StatusCode)
+			}
+
+			if testCase.statusCode == http.StatusOK {
+				sut := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusOK)
+				sut = sut.Normalize()
+				assert.Equal(t, testCase.expected, sut)
+
+			} else {
+				res.Body.Close()
+			}
+
+		})
+	}
 
 }
 
 func TestGetMealPlannerItems(t *testing.T) {
+	helpers.LoadDotEnv()
+
+	user := UserInfo{
+		name:     "jonathan",
+		email:    "Jon@example.com",
+		password: "very-secret",
+	}
+
+	otherUser := UserInfo{
+		name:     "cassidy",
+		email:    "Casstadon@example.com",
+		password: "very-secreto",
+	}
+
+	feastUrl := helpers.GetFeastURL()
+	t.Cleanup(func() { helpers.ResetDatabase(feastUrl) })
+	client := dto.NewClient(t, feastUrl)
+
+	res := client.CreateUser(user.name, user.email, user.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(user.email, user.password)
+	loginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+	token := loginResponse.Token
+
+	res = client.CreateUser(otherUser.name, otherUser.email, otherUser.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(otherUser.email, otherUser.password)
+	otherUserLoginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+
+	res = client.CreateIngredient(token, map[dto.IngredientKeys]any{
+		dto.IngredientName:     "Simple Italian Chicken",
+		dto.IngredientProtein:  45.1,
+		dto.IngredientFats:     13,
+		dto.IngredientCarbs:    8.9,
+		dto.IngredientCalories: 345,
+		dto.IngredientBrand:    "Service Fam",
+		dto.IngredientAmount:   1,
+		dto.IngredientUnitType: dto.Weight,
+		dto.IngredientServings: []dto.ServingInfo{
+			{
+				Name:   "Servings",
+				Amount: decimal.NewFromInt(128),
+			},
+		}})
+	ingredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
+
+	res = client.CreateIngredient(otherUserLoginResponse.Token, map[dto.IngredientKeys]any{
+		dto.IngredientName:     "Organic Whole Milk",
+		dto.IngredientProtein:  8,
+		dto.IngredientFats:     0.5,
+		dto.IngredientCarbs:    13,
+		dto.IngredientCalories: 160,
+		dto.IngredientBrand:    "Horizon Organic",
+		dto.IngredientAmount:   240,
+		dto.IngredientUnitType: dto.Volume,
+		dto.IngredientServings: []dto.ServingInfo{
+			{
+				Name:   "Cups",
+				Amount: decimal.NewFromInt(240),
+			},
+			{
+				Name:   "1/4 Cups",
+				Amount: decimal.NewFromInt(60),
+			},
+			{
+				Name:   "1/2 Cups",
+				Amount: decimal.NewFromInt(120),
+			},
+			{
+				Name:   "2 Cups",
+				Amount: decimal.NewFromInt(240),
+			},
+		},
+	})
+
+	otherUserIngredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
+	res = client.CreateMealPlan(token, map[dto.MealPlanKeys]any{
+		dto.MealPlanName:        "Chicken Meal Everyday..",
+		dto.MealPlanDescription: "Every meal... is Italian chicken",
+		dto.MealPlanItems: []map[dto.MealPlanItemKeys]any{
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Breakfast,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Lunch,
+				dto.MealPlanItemAmount:         2,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Dinner,
+				dto.MealPlanItemAmount:         3,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Snacks,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            2,
+				dto.MealPlanItemCategory:       dto.Breakfast,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            3,
+				dto.MealPlanItemCategory:       dto.Lunch,
+				dto.MealPlanItemAmount:         2,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            4,
+				dto.MealPlanItemCategory:       dto.Dinner,
+				dto.MealPlanItemAmount:         3,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            6,
+				dto.MealPlanItemCategory:       dto.Snacks,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+		},
+	})
+	mealPlan := helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(token, dto.IngredientKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemIngredientId:     ingredient.Id,
+		dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+		dto.MealPlannerItemCategory:         dto.Lunch,
+		dto.MealPlannerItemAmount:           decimal.NewFromInt(2),
+		dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+		dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
+	})
+
+	userIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(otherUserLoginResponse.Token, dto.IngredientKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemIngredientId:   otherUserIngredient.Id,
+		dto.MealPlannerItemDate:           time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
+		dto.MealPlannerItemCategory:       dto.Dinner,
+		dto.MealPlannerItemAmount:         decimal.NewFromInt(5),
+		dto.MealPlannerItemServingsName:   otherUserIngredient.Servings[0].Name,
+		dto.MealPlannerItemServingsAmount: otherUserIngredient.Servings[0].Amount,
+	})
+
+	otherUserIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(token, dto.MealPlanKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemMealPlanId:        mealPlan.Id,
+		dto.MealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 27, 0, 0, 0, 0, time.UTC),
+	})
+	userMealPlanMealPlannerItems := helpers.GetResponseObject[[]dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	testCases := []struct {
+		testName, token    string
+		startDate, endDate time.Time
+		expected           []dto.UserMealPlannerItem
+		statusCode         int
+	}{}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.testName, func(t *testing.T) {
+			startDate := &testCase.startDate
+			var endDate *time.Time
+			zeroTime := time.Time{}
+			if testCase.endDate != zeroTime {
+				endDate = &testCase.endDate
+			} else {
+				endDate = startDate
+			}
+			res := client.GetMealPlannerItems(testCase.token, startDate, endDate)
+			if res.StatusCode != testCase.statusCode {
+				res.Body.Close()
+				t.Fatalf("expected get meal planner items to return %d, received %d", testCase.statusCode, res.StatusCode)
+			}
+			if res.StatusCode == http.StatusOK {
+				sut := helpers.GetResponseObject[[]dto.UserMealPlannerItem](t, res, http.StatusOK)
+				for index, mealPlannerItem := range sut {
+					sut[index] = mealPlannerItem.Normalize()
+				}
+				expected := memberMealPlannerItems.GetItemsByRange(*startDate, *endDate)
+				assert.EqualValues(t, expected, sut)
+			} else {
+				res.Body.Close()
+			}
+		})
+	}
 
 }
 

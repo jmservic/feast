@@ -155,7 +155,7 @@ type MealPlanner struct {
 	ServingsAmount     decimal.Decimal
 	UserID             uuid.UUID
 	HouseholdID        *uuid.UUID
-	HouseholdAmount    decimal.Decimal
+	HouseholdAmount    *decimal.Decimal
 	HouseholdMemberID  *uuid.UUID
 	Kind               string
 	MealPlanInstanceID *uuid.UUID

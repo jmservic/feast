@@ -1,6 +1,8 @@
 package dto
 
 import (
+	"fmt"
+	"github.com/google/uuid"
 	"github.com/jmservic/feast/integration_tests/constants"
 	"github.com/jmservic/feast/integration_tests/helpers"
 	//"io"
@@ -17,6 +19,21 @@ func (c Client) CreateMealPlannerItem(token string, kind MealPlannerItemType, pa
 	query := req.URL.Query()
 	query.Add(string(MealPlannerItemKind), string(kind))
 	req.URL.RawQuery = query.Encode()
+
+	req.Header.Add("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		c.t.Fatalf("Unexpected error: %v", err)
+	}
+
+	return res
+}
+
+func (c Client) GetMealPlannerItem(token string, id uuid.UUID) *http.Response {
+	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf(c.feastUrl+constants.MealPlannersIdPath, id), nil)
+	if err != nil {
+		c.t.Fatalf("Error occurred when creating the get request: %v", err)
+	}
 
 	req.Header.Add("Authorization", "Bearer "+token)
 	res, err := http.DefaultClient.Do(req)
