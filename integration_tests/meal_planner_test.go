@@ -351,6 +351,42 @@ func TestCreateUserMealPlannerItem(t *testing.T) {
 }
 
 func TestGetMealPlannerItem(t *testing.T) {
+	helpers.LoadDotEnv()
+
+	user := UserInfo{
+		name:     "jonathan",
+		email:    "Jon@example.com",
+		password: "very-secret",
+	}
+
+	otherUser := UserInfo{
+		name:     "cassidy",
+		email:    "Casstadon@example.com",
+		password: "very-secreto",
+	}
+
+	feastUrl := helpers.GetFeastURL()
+	t.Cleanup(func() { helpers.ResetDatabase(feastUrl) })
+	client := dto.NewClient(t, feastUrl)
+
+	res := client.CreateUser(user.name, user.email, user.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(user.email, user.password)
+	loginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+	token := loginResponse.Token
+
+	res = client.CreateUser(otherUser.name, otherUser.email, otherUser.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(otherUser.email, otherUser.password)
+	otherUserLoginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, htt.StatusOK)
 
 }
 
