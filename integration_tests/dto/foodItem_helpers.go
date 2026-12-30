@@ -45,6 +45,10 @@ func (c Client) GetFoodItem(token string, id uuid.UUID) *http.Response {
 
 func (c Client) GetFoodItems(token string, startTime, endTime *time.Time) *http.Response {
 	req, err := http.NewRequest(http.MethodGet, c.feastUrl+constants.FoodLogsPath, nil)
+	if err != nil {
+		c.t.Fatalf("Error occurred when creating the get request: %v", err)
+	}
+
 	queryParams := url.Values{}
 	if startTime != nil {
 		queryParams.Add("start", startTime.Format(time.DateOnly))
@@ -54,10 +58,6 @@ func (c Client) GetFoodItems(token string, startTime, endTime *time.Time) *http.
 	}
 
 	req.URL.RawQuery = queryParams.Encode()
-	if err != nil {
-		c.t.Fatalf("Error occurred when creating the get request: %v", err)
-	}
-
 	req.Header.Add("Authorization", "Bearer "+token)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {

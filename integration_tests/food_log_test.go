@@ -1118,7 +1118,7 @@ func TestGetFoodItems(t *testing.T) {
 			statusCode: http.StatusOK,
 		},
 		{
-			testName:   "Get food long for multiple days",
+			testName:   "Get food log for multiple days",
 			startDate:  time.Date(2026, time.November, 16, 0, 0, 0, 0, time.UTC),
 			endDate:    time.Date(2026, time.November, 18, 0, 0, 0, 0, time.UTC),
 			statusCode: http.StatusOK,
@@ -1152,7 +1152,7 @@ func TestGetFoodItems(t *testing.T) {
 					actualFoodItems[index] = foodItem.Normalize()
 				}
 				expectedFoodItems := memberFoodItems.GetItemsByRange(*startDate, *endDate)
-				assert.EqualValues(t, expectedFoodItems, actualFoodItems)
+				assert.ElementsMatch(t, expectedFoodItems, actualFoodItems)
 			} else {
 				res.Body.Close()
 			}

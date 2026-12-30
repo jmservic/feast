@@ -600,6 +600,8 @@ func TestGetMealPlannerItems(t *testing.T) {
 		password: "very-secreto",
 	}
 
+	userMealPlannerItems := dto.UserMealPlannerItems{}
+
 	feastUrl := helpers.GetFeastURL()
 	t.Cleanup(func() { helpers.ResetDatabase(feastUrl) })
 	client := dto.NewClient(t, feastUrl)
@@ -752,6 +754,7 @@ func TestGetMealPlannerItems(t *testing.T) {
 	})
 
 	userIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+	userMealPlannerItems = append(userMealPlannerItems, userIngredientMealPlannerItem)
 
 	res = client.CreateMealPlannerItem(otherUserLoginResponse.Token, dto.IngredientKind, map[dto.MealPlannerItemKeys]any{
 		dto.MealPlannerItemIngredientId:   otherUserIngredient.Id,
@@ -762,20 +765,44 @@ func TestGetMealPlannerItems(t *testing.T) {
 		dto.MealPlannerItemServingsAmount: otherUserIngredient.Servings[0].Amount,
 	})
 
-	otherUserIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+	res.Body.Close()
 
 	res = client.CreateMealPlannerItem(token, dto.MealPlanKind, map[dto.MealPlannerItemKeys]any{
 		dto.MealPlannerItemMealPlanId:        mealPlan.Id,
-		dto.MealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 27, 0, 0, 0, 0, time.UTC),
+		dto.MealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 20, 0, 0, 0, 0, time.UTC),
 	})
 	userMealPlanMealPlannerItems := helpers.GetResponseObject[[]dto.UserMealPlannerItem](t, res, http.StatusCreated)
+	userMealPlannerItems = append(userMealPlannerItems, userMealPlanMealPlannerItems...)
 
 	testCases := []struct {
-		testName, token    string
+		testName           string
 		startDate, endDate time.Time
-		expected           []dto.UserMealPlannerItem
 		statusCode         int
-	}{}
+	}{
+		{
+			testName:   "Get meal plan for one day",
+			startDate:  time.Date(2026, time.November, 19, 1, 1, 1, 1, time.UTC),
+			endDate:    time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+			statusCode: http.StatusOK,
+		},
+		{
+			testName:   "Get meal plan for one day while omitting the end date",
+			startDate:  time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
+			statusCode: http.StatusOK,
+		},
+		{
+			testName:   "Get meal plan for multiple days",
+			startDate:  time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+			endDate:    time.Date(2026, time.November, 27, 0, 0, 0, 0, time.UTC),
+			statusCode: http.StatusOK,
+		},
+		{
+			testName:   "Receive bad request when end date is before the start date",
+			startDate:  time.Date(2026, time.November, 27, 0, 0, 0, 0, time.UTC),
+			endDate:    time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+			statusCode: http.StatusBadRequest,
+		},
+	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.testName, func(t *testing.T) {
@@ -787,7 +814,7 @@ func TestGetMealPlannerItems(t *testing.T) {
 			} else {
 				endDate = startDate
 			}
-			res := client.GetMealPlannerItems(testCase.token, startDate, endDate)
+			res := client.GetMealPlannerItems(token, startDate, endDate)
 			if res.StatusCode != testCase.statusCode {
 				res.Body.Close()
 				t.Fatalf("expected get meal planner items to return %d, received %d", testCase.statusCode, res.StatusCode)
@@ -797,14 +824,13 @@ func TestGetMealPlannerItems(t *testing.T) {
 				for index, mealPlannerItem := range sut {
 					sut[index] = mealPlannerItem.Normalize()
 				}
-				expected := memberMealPlannerItems.GetItemsByRange(*startDate, *endDate)
-				assert.EqualValues(t, expected, sut)
+				expected := userMealPlannerItems.GetItemsByRange(*startDate, *endDate)
+				assert.ElementsMatch(t, expected, sut)
 			} else {
 				res.Body.Close()
 			}
 		})
 	}
-
 }
 
 func TestUpdateUserMealPlannerItem(t *testing.T) {

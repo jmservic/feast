@@ -3,6 +3,7 @@ package dto
 import (
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
+	"slices"
 	"time"
 )
 
@@ -104,3 +105,21 @@ const (
 type HouseholdMealPlannerItemKeys string
 
 const ()
+
+type UserMealPlannerItems []UserMealPlannerItem
+
+func (items UserMealPlannerItems) GetItemsByRange(startTime, endTime time.Time) []UserMealPlannerItem {
+	startDate := time.Date(startTime.Year(), startTime.Month(), startTime.Day(), 0, 0, 0, 0, time.UTC)
+	endDate := time.Date(endTime.Year(), endTime.Month(), endTime.Day(), 0, 0, 0, 0, time.UTC)
+	var rtnMealPlannerItems []UserMealPlannerItem
+
+	for _, item := range items {
+		if item.Date.Compare(startDate) != -1 && item.Date.Compare(endDate) != 1 {
+			rtnMealPlannerItems = append(rtnMealPlannerItems, item.Normalize())
+		}
+	}
+	slices.SortFunc(rtnMealPlannerItems, func(a, b UserMealPlannerItem) int {
+		return a.Date.Compare(b.Date)
+	})
+	return rtnMealPlannerItems
+}
