@@ -83,18 +83,6 @@ func (fI FoodItem) UpdateClone(updates map[string]any) FoodItem {
 			fI.ServingsName = value.(string)
 		case FoodItemServingsAmount:
 			decimalVal, _ := helpers.CreateDecimal(value)
-			oldServingsAmount := fI.Amount
-			if oldServingsAmount.IsZero() {
-				oldServingsAmount = decimal.NewFromInt(1)
-			}
-			newServingsAmount := decimalVal
-			if newServingsAmount.IsZero() {
-				newServingsAmount = decimal.NewFromInt(1)
-			}
-			fI.Fats = fI.Fats.Div(oldServingsAmount).Mul(newServingsAmount)
-			fI.Carbohydrates = fI.Carbohydrates.Div(oldServingsAmount).Mul(newServingsAmount)
-			fI.Protein = fI.Protein.Div(oldServingsAmount).Mul(newServingsAmount)
-			fI.Calories = fI.Calories.Div(oldServingsAmount).Mul(newServingsAmount)
 			fI.ServingsAmount = decimalVal
 		}
 	}

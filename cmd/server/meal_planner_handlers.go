@@ -528,19 +528,6 @@ func (cfg apiConfig) handlerUpdateUserMealPlannerItem(w http.ResponseWriter, r *
 	}
 
 	if itemUpdateInfo.AmountInServings != nil && !itemUpdateInfo.AmountInServings.IsNegative() {
-		oldServingsAmount := storedMealPlannerItem.Amount
-		if oldServingsAmount.IsZero() {
-			oldServingsAmount = decimal.NewFromInt(1)
-		}
-		newServingsAmount := *itemUpdateInfo.AmountInServings
-		if newServingsAmount.IsZero() {
-			newServingsAmount = decimal.NewFromInt(1)
-		}
-
-		mealPlannerItemUpdateParams.Fats = storedMealPlannerItem.Fats.Div(oldServingsAmount).Mul(newServingsAmount)
-		mealPlannerItemUpdateParams.Carbohydrates = storedMealPlannerItem.Carbohydrates.Div(oldServingsAmount).Mul(newServingsAmount)
-		mealPlannerItemUpdateParams.Protein = storedMealPlannerItem.Protein.Div(oldServingsAmount).Mul(newServingsAmount)
-		mealPlannerItemUpdateParams.Calories = storedMealPlannerItem.Calories.Div(oldServingsAmount).Mul(newServingsAmount)
 		mealPlannerItemUpdateParams.ServingsAmount = *itemUpdateInfo.AmountInServings
 	} else {
 		mealPlannerItemUpdateParams.ServingsAmount = storedMealPlannerItem.ServingsAmount

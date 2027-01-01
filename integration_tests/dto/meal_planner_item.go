@@ -69,19 +69,6 @@ func (mPI UserMealPlannerItem) UpdateClone(updates map[string]any) UserMealPlann
 			mPI.ServingsName = value.(string)
 		case MealPlannerItemAmountInServings:
 			decimalVal, _ := helpers.CreateDecimal(value)
-			oldServingsAmount := mPI.Amount
-			if oldServingsAmount.IsZero() {
-				oldServingsAmount = decimal.NewFromInt(1)
-			}
-			newServingsAmount := decimalVal
-			if newServingsAmount.IsZero() {
-				newServingsAmount = decimal.NewFromInt(1)
-			}
-			mPI.Fats = mPI.Fats.Div(oldServingsAmount).Mul(newServingsAmount)
-			mPI.Carbohydrates = mPI.Carbohydrates.Div(oldServingsAmount).Mul(newServingsAmount)
-			mPI.Protein = mPI.Protein.Div(oldServingsAmount).Mul(newServingsAmount)
-			mPI.Calories = mPI.Calories.Div(oldServingsAmount).Mul(newServingsAmount)
-
 			mPI.ServingsAmount = decimalVal
 		}
 	}

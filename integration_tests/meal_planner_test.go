@@ -1188,5 +1188,171 @@ func TestUpdateUserMealPlannerItem(t *testing.T) {
 }
 
 func TestDeleteUserMealPlannerItem(t *testing.T) {
+	helpers.LoadDotEnv()
 
+	user := UserInfo{
+		name:     "jonathan",
+		email:    "Jon@example.com",
+		password: "very-secret",
+	}
+
+	otherUser := UserInfo{
+		name:     "cassidy",
+		email:    "Casstadon@example.com",
+		password: "very-secreto",
+	}
+
+	feastUrl := helpers.GetFeastURL()
+	t.Cleanup(func() { helpers.ResetDatabase(feastUrl) })
+	client := dto.NewClient(t, feastUrl)
+
+	res := client.CreateUser(user.name, user.email, user.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(user.email, user.password)
+	loginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+	token := loginResponse.Token
+
+	res = client.CreateUser(otherUser.name, otherUser.email, otherUser.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(otherUser.email, otherUser.password)
+	otherUserLoginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+
+	res = client.CreateIngredient(token, map[dto.IngredientKeys]any{
+		dto.IngredientName:     "Simple Italian Chicken",
+		dto.IngredientProtein:  45.1,
+		dto.IngredientFats:     13,
+		dto.IngredientCarbs:    8.9,
+		dto.IngredientCalories: 345,
+		dto.IngredientBrand:    "Service Fam",
+		dto.IngredientAmount:   1,
+		dto.IngredientUnitType: dto.Weight,
+		dto.IngredientServings: []dto.ServingInfo{
+			{
+				Name:   "Servings",
+				Amount: decimal.NewFromInt(128),
+			},
+		}})
+	ingredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
+
+	res = client.CreateIngredient(otherUserLoginResponse.Token, map[dto.IngredientKeys]any{
+		dto.IngredientName:     "Organic Whole Milk",
+		dto.IngredientProtein:  8,
+		dto.IngredientFats:     0.5,
+		dto.IngredientCarbs:    13,
+		dto.IngredientCalories: 160,
+		dto.IngredientBrand:    "Horizon Organic",
+		dto.IngredientAmount:   240,
+		dto.IngredientUnitType: dto.Volume,
+		dto.IngredientServings: []dto.ServingInfo{
+			{
+				Name:   "Cups",
+				Amount: decimal.NewFromInt(240),
+			},
+			{
+				Name:   "1/4 Cups",
+				Amount: decimal.NewFromInt(60),
+			},
+			{
+				Name:   "1/2 Cups",
+				Amount: decimal.NewFromInt(120),
+			},
+			{
+				Name:   "2 Cups",
+				Amount: decimal.NewFromInt(240),
+			},
+		},
+	})
+
+	otherUserIngredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(token, dto.IngredientKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemIngredientId:     ingredient.Id,
+		dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+		dto.MealPlannerItemCategory:         dto.Lunch,
+		dto.MealPlannerItemAmount:           decimal.NewFromInt(2),
+		dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+		dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
+	})
+
+	userIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(otherUserLoginResponse.Token, dto.IngredientKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemIngredientId:   otherUserIngredient.Id,
+		dto.MealPlannerItemDate:           time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
+		dto.MealPlannerItemCategory:       dto.Dinner,
+		dto.MealPlannerItemAmount:         decimal.NewFromInt(5),
+		dto.MealPlannerItemServingsName:   otherUserIngredient.Servings[0].Name,
+		dto.MealPlannerItemServingsAmount: otherUserIngredient.Servings[0].Amount,
+	})
+
+	otherUserIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	testCases := []struct {
+		testName, mealPlannerItemUserToken string
+		id                                 uuid.UUID
+		statusCode                         int
+	}{
+		{
+			testName:                 "Successfully delete an user's meal planner item",
+			id:                       userIngredientMealPlannerItem.Id,
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusNoContent,
+		},
+		{
+			testName:                 "Receive not found when deleting a nonexistent meal planner item",
+			id:                       uuid.New(),
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusNotFound,
+		},
+		{
+			testName:                 "Receive forbidden when deleting another user's meal planner item",
+			id:                       otherUserIngredientMealPlannerItem.Id,
+			mealPlannerItemUserToken: otherUserLoginResponse.Token,
+			statusCode:               http.StatusForbidden,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.testName, func(t *testing.T) {
+			var prevMealPlannerItem dto.UserMealPlannerItem
+
+			res := client.GetMealPlannerItem(testCase.mealPlannerItemUserToken, testCase.id)
+
+			if res.StatusCode == http.StatusOK {
+				prevMealPlannerItem = helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusOK).Normalize()
+			} else {
+				res.Body.Close()
+			}
+
+			res = client.DeleteMealPlannerItem(token, testCase.id)
+			res.Body.Close()
+
+			if res.StatusCode != testCase.statusCode {
+				t.Fatalf("expected delete meal planner item to return %d, received %d", testCase.statusCode, res.StatusCode)
+			}
+
+			res = client.GetMealPlannerItem(testCase.mealPlannerItemUserToken, testCase.id)
+
+			switch testCase.statusCode {
+			case http.StatusNoContent:
+				res.Body.Close()
+				if res.StatusCode != http.StatusNotFound {
+					t.Fatalf("expected not to find the ingredient, received %d", res.StatusCode)
+				}
+			case http.StatusForbidden:
+				currMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusOK).Normalize()
+				assert.Equal(t, prevMealPlannerItem, currMealPlannerItem)
+			default:
+				res.Body.Close()
+			}
+		})
+	}
 }
