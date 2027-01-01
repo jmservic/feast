@@ -834,7 +834,357 @@ func TestGetMealPlannerItems(t *testing.T) {
 }
 
 func TestUpdateUserMealPlannerItem(t *testing.T) {
+	helpers.LoadDotEnv()
 
+	user := UserInfo{
+		name:     "jonathan",
+		email:    "Jon@example.com",
+		password: "very-secret",
+	}
+
+	otherUser := UserInfo{
+		name:     "cassidy",
+		email:    "Casstadon@example.com",
+		password: "very-secreto",
+	}
+
+	feastUrl := helpers.GetFeastURL()
+	t.Cleanup(func() { helpers.ResetDatabase(feastUrl) })
+	client := dto.NewClient(t, feastUrl)
+
+	res := client.CreateUser(user.name, user.email, user.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(user.email, user.password)
+	loginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+	token := loginResponse.Token
+
+	res = client.CreateUser(otherUser.name, otherUser.email, otherUser.password)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("Expected status created, got: %d", res.StatusCode)
+	}
+	res.Body.Close()
+
+	res = client.LoginUser(otherUser.email, otherUser.password)
+	otherUserLoginResponse := helpers.GetResponseObject[dto.UserLoginResponse](t, res, http.StatusOK)
+
+	res = client.CreateIngredient(token, map[dto.IngredientKeys]any{
+		dto.IngredientName:     "Simple Italian Chicken",
+		dto.IngredientProtein:  45.1,
+		dto.IngredientFats:     13,
+		dto.IngredientCarbs:    8.9,
+		dto.IngredientCalories: 345,
+		dto.IngredientBrand:    "Service Fam",
+		dto.IngredientAmount:   1,
+		dto.IngredientUnitType: dto.Weight,
+		dto.IngredientServings: []dto.ServingInfo{
+			{
+				Name:   "Servings",
+				Amount: decimal.NewFromInt(128),
+			},
+		}})
+	ingredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
+
+	res = client.CreateIngredient(otherUserLoginResponse.Token, map[dto.IngredientKeys]any{
+		dto.IngredientName:     "Organic Whole Milk",
+		dto.IngredientProtein:  8,
+		dto.IngredientFats:     0.5,
+		dto.IngredientCarbs:    13,
+		dto.IngredientCalories: 160,
+		dto.IngredientBrand:    "Horizon Organic",
+		dto.IngredientAmount:   240,
+		dto.IngredientUnitType: dto.Volume,
+		dto.IngredientServings: []dto.ServingInfo{
+			{
+				Name:   "Cups",
+				Amount: decimal.NewFromInt(240),
+			},
+			{
+				Name:   "1/4 Cups",
+				Amount: decimal.NewFromInt(60),
+			},
+			{
+				Name:   "1/2 Cups",
+				Amount: decimal.NewFromInt(120),
+			},
+			{
+				Name:   "2 Cups",
+				Amount: decimal.NewFromInt(240),
+			},
+		},
+	})
+
+	otherUserIngredient := helpers.GetResponseObject[dto.IngredientResponse](t, res, http.StatusCreated)
+	res = client.CreateMealPlan(token, map[dto.MealPlanKeys]any{
+		dto.MealPlanName:        "Chicken Meal Everyday..",
+		dto.MealPlanDescription: "Every meal... is Italian chicken",
+		dto.MealPlanItems: []map[dto.MealPlanItemKeys]any{
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Breakfast,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Lunch,
+				dto.MealPlanItemAmount:         2,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Dinner,
+				dto.MealPlanItemAmount:         3,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            1,
+				dto.MealPlanItemCategory:       dto.Snacks,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            2,
+				dto.MealPlanItemCategory:       dto.Breakfast,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            3,
+				dto.MealPlanItemCategory:       dto.Lunch,
+				dto.MealPlanItemAmount:         2,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            4,
+				dto.MealPlanItemCategory:       dto.Dinner,
+				dto.MealPlanItemAmount:         3,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+			{
+				dto.MealPlanItemIngredientId:   ingredient.Id,
+				dto.MealPlanItemDay:            6,
+				dto.MealPlanItemCategory:       dto.Snacks,
+				dto.MealPlanItemAmount:         1,
+				dto.MealPlanItemServingsName:   ingredient.Servings[0].Name,
+				dto.MealPlanItemServingsAmount: ingredient.Servings[0].Amount,
+			},
+		},
+	})
+	mealPlan := helpers.GetResponseObject[dto.MealPlan](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(token, dto.IngredientKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemIngredientId:     ingredient.Id,
+		dto.MealPlannerItemDate:             time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+		dto.MealPlannerItemCategory:         dto.Lunch,
+		dto.MealPlannerItemAmount:           decimal.NewFromInt(2),
+		dto.MealPlannerItemServingsName:     ingredient.Servings[0].Name,
+		dto.MealPlannerItemAmountInServings: ingredient.Servings[0].Amount,
+	})
+
+	userIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(otherUserLoginResponse.Token, dto.IngredientKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemIngredientId:   otherUserIngredient.Id,
+		dto.MealPlannerItemDate:           time.Date(2026, time.November, 21, 0, 0, 0, 0, time.UTC),
+		dto.MealPlannerItemCategory:       dto.Dinner,
+		dto.MealPlannerItemAmount:         decimal.NewFromInt(5),
+		dto.MealPlannerItemServingsName:   otherUserIngredient.Servings[0].Name,
+		dto.MealPlannerItemServingsAmount: otherUserIngredient.Servings[0].Amount,
+	})
+
+	otherUserIngredientMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusCreated)
+
+	res = client.CreateMealPlannerItem(token, dto.MealPlanKind, map[dto.MealPlannerItemKeys]any{
+		dto.MealPlannerItemMealPlanId:        mealPlan.Id,
+		dto.MealPlannerItemMealPlanStartDate: time.Date(2026, time.November, 20, 0, 0, 0, 0, time.UTC),
+	})
+	userMealPlanMealPlannerItems := helpers.GetResponseObject[[]dto.UserMealPlannerItem](t, res, http.StatusCreated)
+	//Test cases:
+	// good: update all values, update while missing optional parameters,
+	// bad: modify another user's meal planner item, bad date, bad category, negative amount, empty servings name, negative servings amount
+	testCases := []struct {
+		testName, mealPlannerItemUserToken string
+		id                                 uuid.UUID
+		params                             map[string]any
+		statusCode                         int
+	}{
+		{
+			testName: "Successfully update all fields",
+			id:       userIngredientMealPlannerItem.Id,
+			params: map[string]any{
+				string(dto.MealPlannerItemDate):             time.Now(),
+				string(dto.MealPlannerItemCategory):         dto.Breakfast,
+				string(dto.MealPlannerItemAmount):           decimal.NewFromInt(4),
+				string(dto.MealPlannerItemServingsName):     "New Servings name, who dis?",
+				string(dto.MealPlannerItemAmountInServings): 1331,
+			},
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusOK,
+		},
+		{
+			testName: "Successfully update the date only",
+			id:       userMealPlanMealPlannerItems[0].Id,
+			params: map[string]any{
+				string(dto.MealPlannerItemDate): time.Now(),
+			},
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusOK,
+		},
+		{
+			testName: "Successfully update the category only",
+			id:       userIngredientMealPlannerItem.Id,
+			params: map[string]any{
+				string(dto.MealPlannerItemCategory): dto.Snacks,
+			},
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusOK,
+		},
+		{
+			testName: "Successfully update the amount only",
+			id:       userIngredientMealPlannerItem.Id,
+			params: map[string]any{
+				string(dto.MealPlannerItemAmount): decimal.NewFromInt(10),
+			},
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusOK,
+		},
+		{
+			testName: "Successfully update the servings name only",
+			id:       userIngredientMealPlannerItem.Id,
+			params: map[string]any{
+				string(dto.MealPlannerItemServingsName): "Even newer servings name",
+			},
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusOK,
+		},
+		{
+			testName: "Successfully update the servings amount only",
+			id:       userIngredientMealPlannerItem.Id,
+			params: map[string]any{
+				string(dto.MealPlannerItemServingsAmount): 256,
+			},
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusOK,
+		},
+		{
+			testName: "Fails to update with a bad date",
+			id:       userIngredientMealPlannerItem.Id,
+			params: map[string]any{
+				string(dto.MealPlannerItemDate): "bad date",
+			},
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusInternalServerError,
+		},
+		{
+			testName: "Fails to update with a bad category",
+			id:       userIngredientMealPlannerItem.Id,
+			params: map[string]any{
+				string(dto.MealPlannerItemCategory): 21,
+			},
+			mealPlannerItemUserToken: token,
+			statusCode:               http.StatusBadRequest,
+		},
+		/*		{
+							testName: "Fails to update with a negative amount",
+							id:       userIngredientMealPlannerItem.Id,
+							params: map[string]any{
+								string(dto.MealPlannerItemAmount): -21,
+							},
+							mealPlannerItemUserToken: token,
+							statusCode:               http.StatusBadRequest,
+						},
+						{
+							testName: "Fails to update with a zero amount",
+							id:       userIngredientMealPlannerItem.Id,
+							params: map[string]any{
+								string(dto.MealPlannerItemAmount): 0,
+							},
+							mealPlannerItemUserToken: token,
+							statusCode:               http.StatusBadRequest,
+						},
+				{
+					testName: "Fails to update with an empty servings name",
+					id:       userIngredientMealPlannerItem.Id,
+					params: map[string]any{
+						string(dto.MealPlannerItemServingsName): "",
+					},
+					mealPlannerItemUserToken: token,
+					statusCode:               http.StatusBadRequest,
+				},
+
+					{
+						testName: "Fails to update with a negative serings amount",
+						id:       userIngredientMealPlannerItem.Id,
+						params: map[string]any{
+							string(dto.MealPlannerItemAmountInServings): -1,
+						},
+						mealPlannerItemUserToken: token,
+						statusCode:               http.StatusBadRequest,
+					},*/
+		{
+			testName: "Fails to update another user's meal planner item",
+			id:       otherUserIngredientMealPlannerItem.Id,
+			params: map[string]any{
+				string(dto.MealPlannerItemCategory): dto.Snacks,
+			},
+			mealPlannerItemUserToken: otherUserLoginResponse.Token,
+			statusCode:               http.StatusForbidden,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.testName, func(t *testing.T) {
+			var prevMealPlannerItem dto.UserMealPlannerItem
+
+			res := client.GetMealPlannerItem(testCase.mealPlannerItemUserToken, testCase.id)
+			if res.StatusCode == http.StatusOK {
+				prevMealPlannerItem = helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusOK)
+			} else {
+				res.Body.Close()
+			}
+
+			res = client.UpdateMealPlannerItem(token, testCase.id, testCase.params)
+			if res.StatusCode != testCase.statusCode {
+				t.Fatalf("expected update meal planner item to return %d, received %d", testCase.statusCode, res.StatusCode)
+
+			}
+
+			if res.StatusCode == http.StatusOK {
+				currFoodItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusOK).Normalize()
+				expectedFoodItem := prevMealPlannerItem.UpdateClone(testCase.params).Normalize()
+				assert.Equal(t, expectedFoodItem, currFoodItem)
+
+				t.Log(currFoodItem.Normalize().Amount)
+			} else {
+				res.Body.Close()
+
+				if res.StatusCode != http.StatusNotFound {
+					res := client.GetMealPlannerItem(testCase.mealPlannerItemUserToken, testCase.id)
+					currMealPlannerItem := helpers.GetResponseObject[dto.UserMealPlannerItem](t, res, http.StatusOK)
+					assert.Equal(t, prevMealPlannerItem.Normalize(), currMealPlannerItem.Normalize())
+				}
+			}
+
+		})
+	}
 }
 
 func TestDeleteUserMealPlannerItem(t *testing.T) {

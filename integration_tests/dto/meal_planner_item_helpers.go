@@ -69,3 +69,19 @@ func (c Client) GetMealPlannerItems(token string, startTime, endTime *time.Time)
 
 	return res
 }
+
+func (c Client) UpdateMealPlannerItem(token string, id uuid.UUID, updates map[string]any) *http.Response {
+	body := helpers.CreateJSONReader(updates, c.t)
+	req, err := http.NewRequest(http.MethodPatch, fmt.Sprintf(c.feastUrl+constants.MealPlannersIdPath, id), body)
+	if err != nil {
+		c.t.Fatalf("Error occurred when creating the get request: %v", err)
+	}
+
+	req.Header.Add("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		c.t.Fatalf("Unexpected error: %v", err)
+	}
+
+	return res
+}

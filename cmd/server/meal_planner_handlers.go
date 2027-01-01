@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	//"fmt"
+	//	"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -528,6 +528,19 @@ func (cfg apiConfig) handlerUpdateUserMealPlannerItem(w http.ResponseWriter, r *
 	}
 
 	if itemUpdateInfo.AmountInServings != nil && !itemUpdateInfo.AmountInServings.IsNegative() {
+		oldServingsAmount := storedMealPlannerItem.Amount
+		if oldServingsAmount.IsZero() {
+			oldServingsAmount = decimal.NewFromInt(1)
+		}
+		newServingsAmount := *itemUpdateInfo.AmountInServings
+		if newServingsAmount.IsZero() {
+			newServingsAmount = decimal.NewFromInt(1)
+		}
+
+		mealPlannerItemUpdateParams.Fats = storedMealPlannerItem.Fats.Div(oldServingsAmount).Mul(newServingsAmount)
+		mealPlannerItemUpdateParams.Carbohydrates = storedMealPlannerItem.Carbohydrates.Div(oldServingsAmount).Mul(newServingsAmount)
+		mealPlannerItemUpdateParams.Protein = storedMealPlannerItem.Protein.Div(oldServingsAmount).Mul(newServingsAmount)
+		mealPlannerItemUpdateParams.Calories = storedMealPlannerItem.Calories.Div(oldServingsAmount).Mul(newServingsAmount)
 		mealPlannerItemUpdateParams.ServingsAmount = *itemUpdateInfo.AmountInServings
 	} else {
 		mealPlannerItemUpdateParams.ServingsAmount = storedMealPlannerItem.ServingsAmount
@@ -540,8 +553,8 @@ func (cfg apiConfig) handlerUpdateUserMealPlannerItem(w http.ResponseWriter, r *
 	}
 
 	var (
-		brand                         string
-		mealPlanInstanceId, foodLogId uuid.UUID
+		brand                                       string
+		mealPlanInstanceId, foodLogId, ingredientId uuid.UUID
 	)
 	if storedMealPlannerItem.Brand != nil {
 		brand = *storedMealPlannerItem.Brand
@@ -555,6 +568,10 @@ func (cfg apiConfig) handlerUpdateUserMealPlannerItem(w http.ResponseWriter, r *
 		foodLogId = *storedMealPlannerItem.FoodLogID
 	}
 
+	if storedMealPlannerItem.IngredientID != nil {
+		ingredientId = *storedMealPlannerItem.IngredientID
+	}
+
 	respondWithJSON(w, http.StatusOK, dto.UserMealPlannerItem{
 		Id:                 updatedMealPlannerItem.ID,
 		Date:               updatedMealPlannerItem.Date.Time,
@@ -564,7 +581,9 @@ func (cfg apiConfig) handlerUpdateUserMealPlannerItem(w http.ResponseWriter, r *
 		Carbohydrates:      updatedMealPlannerItem.Carbohydrates,
 		Protein:            updatedMealPlannerItem.Protein,
 		Calories:           updatedMealPlannerItem.Calories,
+		IngredientId:       ingredientId,
 		Brand:              brand,
+		Kind:               "user",
 		UnitType:           dto.Measurement(updatedMealPlannerItem.UnitType),
 		Amount:             updatedMealPlannerItem.Amount,
 		ServingsName:       updatedMealPlannerItem.ServingsName,

@@ -284,6 +284,20 @@ func (cfg apiConfig) handlerUpdateFoodItem(w http.ResponseWriter, r *http.Reques
 	}
 
 	if itemUpdateInfo.AmountInServings != nil && !itemUpdateInfo.AmountInServings.IsNegative() {
+		oldServingsAmount := storedFoodItem.Amount
+		if oldServingsAmount.IsZero() {
+			oldServingsAmount = decimal.NewFromInt(1)
+		}
+		newServingsAmount := *itemUpdateInfo.AmountInServings
+		if newServingsAmount.IsZero() {
+			newServingsAmount = decimal.NewFromInt(1)
+		}
+
+		foodItemUpdateParams.Fats = storedFoodItem.Fats.Div(oldServingsAmount).Mul(newServingsAmount)
+		foodItemUpdateParams.Carbohydrates = storedFoodItem.Carbohydrates.Div(oldServingsAmount).Mul(newServingsAmount)
+		foodItemUpdateParams.Protein = storedFoodItem.Protein.Div(oldServingsAmount).Mul(newServingsAmount)
+		foodItemUpdateParams.Calories = storedFoodItem.Calories.Div(oldServingsAmount).Mul(newServingsAmount)
+
 		foodItemUpdateParams.ServingsAmount = *itemUpdateInfo.AmountInServings
 	} else {
 		foodItemUpdateParams.ServingsAmount = storedFoodItem.ServingsAmount

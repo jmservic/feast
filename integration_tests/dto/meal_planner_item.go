@@ -2,6 +2,7 @@ package dto
 
 import (
 	"github.com/google/uuid"
+	"github.com/jmservic/feast/integration_tests/helpers"
 	"github.com/shopspring/decimal"
 	"slices"
 	"time"
@@ -38,6 +39,53 @@ func (mPI UserMealPlannerItem) Normalize() UserMealPlannerItem {
 	mPI.Calories = mPI.Calories.Normalize()
 	mPI.Amount = mPI.Amount.Normalize()
 	mPI.ServingsAmount = mPI.ServingsAmount.Normalize()
+	return mPI
+}
+
+func (mPI UserMealPlannerItem) UpdateClone(updates map[string]any) UserMealPlannerItem {
+	oldAmount := mPI.Amount
+	if amountVal, ok := updates[string(MealPlannerItemAmount)]; ok {
+		newAmount, _ := helpers.CreateDecimal(amountVal)
+		if !newAmount.IsPositive() {
+			return mPI
+		}
+
+		mPI.Fats = mPI.Fats.Div(oldAmount).Mul(newAmount)
+		mPI.Carbohydrates = mPI.Carbohydrates.Div(oldAmount).Mul(newAmount)
+		mPI.Protein = mPI.Protein.Div(oldAmount).Mul(newAmount)
+		mPI.Calories = mPI.Calories.Div(oldAmount).Mul(newAmount)
+		mPI.Amount = newAmount
+	}
+
+	for key, value := range updates {
+		mealPlannerItemKey := MealPlannerItemKeys(key)
+		switch mealPlannerItemKey {
+		case MealPlannerItemDate:
+			year, month, day := value.(time.Time).Date()
+			mPI.Date = time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+		case MealPlannerItemCategory:
+			mPI.Category = value.(Category)
+		case MealPlannerItemServingsName:
+			mPI.ServingsName = value.(string)
+		case MealPlannerItemAmountInServings:
+			decimalVal, _ := helpers.CreateDecimal(value)
+			oldServingsAmount := mPI.Amount
+			if oldServingsAmount.IsZero() {
+				oldServingsAmount = decimal.NewFromInt(1)
+			}
+			newServingsAmount := decimalVal
+			if newServingsAmount.IsZero() {
+				newServingsAmount = decimal.NewFromInt(1)
+			}
+			mPI.Fats = mPI.Fats.Div(oldServingsAmount).Mul(newServingsAmount)
+			mPI.Carbohydrates = mPI.Carbohydrates.Div(oldServingsAmount).Mul(newServingsAmount)
+			mPI.Protein = mPI.Protein.Div(oldServingsAmount).Mul(newServingsAmount)
+			mPI.Calories = mPI.Calories.Div(oldServingsAmount).Mul(newServingsAmount)
+
+			mPI.ServingsAmount = decimalVal
+		}
+	}
+
 	return mPI
 }
 
